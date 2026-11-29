@@ -111,6 +111,9 @@ summary{font-size:12px;font-weight:900;color:#ffe49a;cursor:pointer}
 const $=id=>document.getElementById(id);
 const frame=$('gameFrame');
 let client=null,currentUser=null,pendingRestore=null,latestProgress=null,syncTimer=null,saving=false,saveRequested=false,lastHandledUser='';
+const DEFAULT_SUPABASE_URL='https://declofaqdlqtgbtjyorn.supabase.co';
+const DEFAULT_SUPABASE_PUBLIC_KEY='sb_publishable_OCeeSxbYdAVFCO417FGRww_jhiikjJE';
+const isSecureOrigin=()=>location.protocol==='https:'||(location.protocol==='http:'&&['localhost','127.0.0.1'].includes(location.hostname));
 const safeStore=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const safeRead=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
 function message(t){$('accountMsg').textContent=t||''}
@@ -231,6 +234,7 @@ async function handleSession(session){
  await loadProgress();await loadVip();
 }
 async function connectProject(showMessage=true){
+ if(!isSecureOrigin()){message('Email/password account access needs HTTPS or localhost. The arcade game can still be previewed.');return}
  const url=$('projectUrl').value.trim().replace(/\/+$/,'');
  const key=$('publicKey').value.trim();
  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)){message('Enter the Supabase Project URL, for example https://your-project.supabase.co');return}
@@ -282,8 +286,7 @@ $('loginBtn').addEventListener('click',async()=>{
 });
 $('googleBtn').addEventListener('click',async()=>{
  if(!client)return message('Connect the Supabase project first.');
- const secureOrigin=location.protocol==='https:'||(location.protocol==='http:'&&['localhost','127.0.0.1'].includes(location.hostname));
- if(!secureOrigin){message('Google Sign-In needs the game hosted on HTTPS or localhost. It will not complete from a file:// preview.');return}
+ if(!isSecureOrigin()){message('Google Sign-In needs the game hosted on HTTPS or localhost. It will not complete from a file:// preview.');return}
  try{
    const {error}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.href.split('#')[0]}});
    if(error)throw error;
@@ -342,10 +345,12 @@ frame.addEventListener('load',()=>{
  sendProgressRequest();
 });
 if(frame.contentDocument?.readyState==='complete')sendProgressRequest();
-const savedUrl=safeRead('crn_sb_url'),savedKey=safeRead('crn_sb_public_key');
+const savedUrl=safeRead('crn_sb_url')||DEFAULT_SUPABASE_URL;
+const savedKey=safeRead('crn_sb_public_key')||DEFAULT_SUPABASE_PUBLIC_KEY;
+$('projectUrl').value=savedUrl;$('publicKey').value=savedKey;
 if(savedUrl&&savedKey){
- $('projectUrl').value=savedUrl;$('publicKey').value=savedKey;
- window.addEventListener('load',()=>connectProject(false),{once:true});
+ if(isSecureOrigin())window.addEventListener('load',()=>connectProject(false),{once:true});
+ else message('Your Supabase project is preconfigured. Deploy this page on HTTPS to enable account sign-in; the arcade game can still be previewed.');
 }
 })();
 </script>
