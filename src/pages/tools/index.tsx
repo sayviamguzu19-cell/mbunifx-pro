@@ -168,10 +168,10 @@ const ToolsPage = () => {
                             </div>
                             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(145px,1fr))', gap: 10 }}>
                                 {[
-                                    { id: 'bot-builder', icon: '🧩', title: 'Bot Builder', note: 'Build a strategy visually', accent: '#ff7958' },
-                                    { id: 'free-bots', icon: '🤖', title: 'Free Bots', note: 'Explore starter strategies', accent: '#25d99a' },
-                                    { id: 'pro-scanner', icon: '🔎', title: 'Pro Scanner', note: 'Review digit opportunities', accent: '#45a5ff' },
-                                    { id: 'strategy-pro', icon: '⚡', title: 'Quick Strategy', note: 'Set up your trade plan', accent: '#f3c34f' },
+                                    { id: 'bot-builder', icon: '🧩', title: 'Pakia Bot', note: 'Open the existing Deriv Bot Builder', accent: '#ff7958' },
+                                    { id: 'free-bots', icon: '🤖', title: 'Free Bots', note: 'Cold Zone Hunter and more templates', accent: '#25d99a' },
+                                    { id: 'manual-trade', icon: '✍️', title: 'Manual Trader', note: 'Prepare a trade for your review', accent: '#45a5ff' },
+                                    { id: 'bulk-trader', icon: '📦', title: 'Bulk Trader', note: 'Prepare multiple trade ideas', accent: '#f3c34f' },
                                 ].map(card => (
                                     <button key={card.id} onClick={() => navigate('/tools/' + card.id)} style={{ textAlign: 'left', minHeight: 112, padding: 14, borderRadius: 13, border: '1px solid #2c4665', borderTop: '3px solid ' + card.accent, background: 'linear-gradient(145deg,#142941,#0b1a2c)', color: '#f2f7ff', cursor: 'pointer' }}>
                                         <div style={{ fontSize: 23 }}>{card.icon}</div><div style={{ fontWeight: 800, marginTop: 8 }}>{card.title}</div><div style={{ ...muted, fontSize: 11, marginTop: 4 }}>{card.note}</div><div style={{ color: card.accent, fontSize: 11, fontWeight: 800, marginTop: 10 }}>OPEN →</div>
@@ -194,6 +194,23 @@ const ToolsPage = () => {
                                     <div style={{ ...muted, fontSize: 10, lineHeight: 1.45 }}>{item.note}</div>
                                 </article>
                             ))}
+                        </section>
+                    )}
+                    {active.id === 'dashboard' && (
+                        <section style={{ marginBottom: 14 }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+                                <div><div style={{ color: '#43e2a0', fontSize: 10, fontWeight: 800, letterSpacing: '.16em' }}>MARKET WATCH</div><h2 style={{ margin: '5px 0 10px', fontSize: 18 }}>Masoko ya Synthetics</h2></div>
+                                <span style={{ ...muted, fontSize: 11 }}>Telezesha kuona masoko</span>
+                            </div>
+                            <div style={{ display: 'flex', gap: 10, overflowX: 'auto', paddingBottom: 8 }}>
+                                {[...markets.map(name => ({ name, detail: 'Volatility Index', state: 'Feed pending' })), ...additionalMarkets.map(item => ({ name: item.name, detail: item.group, state: 'Symbol verification pending' }))].map(item => (
+                                    <article key={item.name} style={{ ...panel, flex: '0 0 155px', padding: 13, textAlign: 'center' }}>
+                                        <div style={{ color: '#43e2a0', fontSize: 14, fontWeight: 850 }}>{item.name}</div>
+                                        <div style={{ ...muted, fontSize: 11, marginTop: 5 }}>{item.detail}</div>
+                                        <div style={{ color: '#f2c56d', fontSize: 10, marginTop: 9 }}>{item.state}</div>
+                                    </article>
+                                ))}
+                            </div>
                         </section>
                     )}
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 12, alignItems: 'start' }}>
