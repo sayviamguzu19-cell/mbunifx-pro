@@ -103,14 +103,16 @@ summary{font-size:12px;font-weight:900;color:#ffe49a;cursor:pointer}
 <p class="small">Manual steering, touch swipe or optional Auto Drive · nitro boost · traffic avoidance · three cars · practice coins</p>
 <button id="play">ENTER PRACTICE GAME</button>
 </section>
-<section id="gameArea" class="card"<iframe id="gameFrame" title="CASHRUSH NITRO arcade racing game" src="./game/index.html"></iframe>
+<section id="gameArea" class="card">
+<iframe id="gameFrame" title="CASHRUSH NITRO arcade racing game" src="./game/index.html" loading="lazy" allow="fullscreen"></iframe>
+<p id="gameLoadNote" class="small">The practice game loads inside this page. If it does not appear, refresh once the page is hosted on HTTPS.</p>
 </section>
 </main>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
 const frame=$('gameFrame');
-let client=null,currentUser=null,pendingRestore=null,latestProgress=null,syncTimer=null,saving=false,saveRequested=false,lastHandledUser='';
+let client=null,currentUser=null,pendingRestore=null,latestProgress=null,syncTimer=null,saving=false,saveRequested=false,lastHandledUser='',accountHydrating=false;
 const DEFAULT_SUPABASE_URL='https://declofaqdlqtgbtjyorn.supabase.co';
 const DEFAULT_SUPABASE_PUBLIC_KEY='sb_publishable_OCeeSxbYdAVFCO417FGRww_jhiikjJE';
 const isSecureOrigin=()=>location.protocol==='https:'||(location.protocol==='http:'&&['localhost','127.0.0.1'].includes(location.hostname));
@@ -141,47 +143,52 @@ async function loadVip(){
 }
 async function loadProgress(){
  if(!client||!currentUser)return;
+ const userId=currentUser.id;
  if(!latestProgress){sendProgressRequest();await new Promise(resolve=>setTimeout(resolve,350))}
+ if(!client||currentUser?.id!==userId)return;
  $('syncStatus').textContent='Loading…';
- let {data,error}=await client.from('player_progress').select('best_score,total_practice_coins,demo_wallet,selected_car').eq('user_id',currentUser.id).maybeSingle();
+ let {data,error}=await client.from('player_progress').select('best_score,total_practice_coins,demo_wallet,selected_car').eq('user_id',userId).maybeSingle();
  if(error){$('syncStatus').textContent='Setup needed';message('Could not load progress: '+error.message);return}
  if(!data){
-   const created=await client.from('player_progress').insert({user_id:currentUser.id}).select('best_score,total_practice_coins,demo_wallet,selected_car').single();
+   const created=await client.from('player_progress').insert({user_id:userId}).select('best_score,total_practice_coins,demo_wallet,selected_car').single();
    data=created.data;error=created.error;
  }
+ if(currentUser?.id!==userId)return;
  if(error||!data){$('syncStatus').textContent='Save unavailable';message('Progress table is not ready. Run the supplied SQL schema in Supabase.');return}
  const priorUser=safeRead('crn_last_user_id');
  const local=latestProgress;
- // On a device's first account link, merge practice progress upward so a local demo run is not lost.
- if(local&&(!priorUser||priorUser===currentUser.id)){
+ // Only merge local practice progress on first account link or back into the same account.
+ if(local&&(!priorUser||priorUser===userId)){
    data={
      ...data,
      best_score:Math.max(Number(data.best_score)||0,Number(local.best_score)||0),
      total_practice_coins:Math.max(Number(data.total_practice_coins)||0,Number(local.total_practice_coins)||0),
      demo_wallet:Math.max(Number(data.demo_wallet)||0,Number(local.demo_wallet)||0)
    };
-   const saved=await client.from('player_progress').upsert({user_id:currentUser.id,...data},{onConflict:'user_id'});
+   const saved=await client.from('player_progress').upsert({user_id:userId,...data},{onConflict:'user_id'});
+   if(currentUser?.id!==userId)return;
    if(saved.error){message('Cloud merge note: '+saved.error.message)}
  }
- safeStore('crn_last_user_id',currentUser.id);
+ safeStore('crn_last_user_id',userId);
  const progress={
    best_score:Number(data.best_score)||0,
    total_practice_coins:Number(data.total_practice_coins)||0,
    demo_wallet:Number(data.demo_wallet)||0,
    selected_car:data.selected_car||'RAPTOR'
  };
+ latestProgress=progress;
  sendRestore(progress);
- $('syncStatus').textContent='Synced to this account';
- message('Account recognised. Your saved practice progress is ready.');
+ $('syncStatus').textContent='Applying this account’s saved progress…';
+ message('Account recognised. Loading this account’s saved practice progress.');
 }
 function queueSave(){
- if(!client||!currentUser||!latestProgress)return;
+ if(!client||!currentUser||accountHydrating||!latestProgress)return;
  clearTimeout(syncTimer);
  $('syncStatus').textContent='Changes waiting to sync…';
  syncTimer=setTimeout(saveProgress,1400);
 }
 async function saveProgress(){
- if(!client||!currentUser||!latestProgress)return;
+ if(!client||!currentUser||accountHydrating||!latestProgress)return;
  if(saving){saveRequested=true;return}
  saving=true;
  try{
@@ -215,6 +222,7 @@ async function saveProgress(){
 async function handleSession(session){
  const user=session?.user||null;
  if(!user){
+   accountHydrating=false;clearTimeout(syncTimer);saveRequested=false;pendingRestore=null;latestProgress=null;
    currentUser=null;lastHandledUser='';
    $('signedArea').style.display='none';
    $('authArea').style.display=client?'block':'none';
@@ -230,6 +238,7 @@ async function handleSession(session){
  $('signedEmail').textContent=user.email||'Google account';
  $('accountStatus').textContent='ACCOUNT ACTIVE';$('accountStatus').classList.add('good');
  if(lastHandledUser===user.id)return;
+ accountHydrating=true;clearTimeout(syncTimer);saveRequested=false;pendingRestore=null;latestProgress=null;
  lastHandledUser=user.id;
  await loadProgress();await loadVip();
 }
@@ -318,7 +327,11 @@ $('logoutBtn').addEventListener('click',async()=>{
  if(error)message('Logout failed: '+error.message);
  else message('Logged out. Practice progress remains on this device; cloud account data stays saved.');
 });
-$('syncBtn').addEventListener('click',()=>{sendProgressRequest();setTimeout(()=>{if(latestProgress)saveProgress()},250)});
+$('syncBtn').addEventListener('click',async()=>{
+ if(!currentUser)return;
+ accountHydrating=true;clearTimeout(syncTimer);saveRequested=false;
+ await loadProgress();
+});
 $('play').addEventListener('click',()=>{
  $('gameArea').style.display='block';
  $('gameArea').scrollIntoView({behavior:'smooth'});
@@ -328,6 +341,11 @@ window.addEventListener('message',event=>{
  if(event.source!==frame.contentWindow||event.origin!==location.origin)return;
  const msg=event.data||{};
  if(msg.type==='CRN_HEIGHT'){const height=Math.min(2400,Math.max(760,Math.ceil(Number(msg.height)||0)));frame.style.height=height+'px';return}
+ if(msg.type==='CRN_PROGRESS_RESTORED'){
+   accountHydrating=false;
+   if(currentUser)$('syncStatus').textContent='All progress saved to this account';
+   return;
+ }
  if(msg.type==='CRN_PROGRESS'&&msg.progress&&typeof msg.progress==='object'){
    const p=msg.progress;
    const nonNegative=(value,fallback=0)=>{const n=Number(value);return Number.isFinite(n)&&n>=0?n:fallback};
@@ -337,10 +355,11 @@ window.addEventListener('message',event=>{
      demo_wallet:Math.min(999999999999.99,Math.round(nonNegative(p.demo_wallet,5)*100)/100),
      selected_car:['RAPTOR','FALCON','VIPER'].includes(p.selected_car)?p.selected_car:'RAPTOR'
    };
-   if(currentUser)queueSave();
+   if(currentUser&&!accountHydrating)queueSave();
  }
 });
 frame.addEventListener('load',()=>{
+ $('gameLoadNote').textContent='Practice game loaded. Your SIM USD wallet is separate from any real-money deposit.';
  if(pendingRestore)sendRestore(pendingRestore);
  sendProgressRequest();
 });
