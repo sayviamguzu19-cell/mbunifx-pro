@@ -5,6 +5,7 @@
 - Added a same-origin restore acknowledgement between the account page and the game frame.
 - Paused cloud progress writes while a signed-in account is loading its own saved progress. This prevents progress left in the browser by one account from being written to a different account during a quick logout/login switch.
 - Manual **SYNC PROGRESS NOW** now reloads the current account's saved progress before resuming writes.
+- VIP status reads are tied to the account ID that started the request, so a delayed response from a previous account cannot overwrite the current account's VIP label.
 - The race-over message now displays the actual simulated wallet balance, rather than incorrectly labelling only the current race's coin count as the practice total.
 - Corrected the SIM USD wallet notice typo and added an iframe load status note.
 
