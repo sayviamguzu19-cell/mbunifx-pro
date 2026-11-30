@@ -71,7 +71,7 @@ footer{text-align:center;color:#8292a9;font-size:10px;padding:14px}
 <div class="event" id="event" role="status" aria-live="polite">Collect the $1 practice coins on the road!</div>
 <div class="actions" style="margin-top:10px"><button class="secondary" id="pauseBtn">Ⅱ PAUSE</button><button class="secondary" id="restartBtn">↻ RESTART</button><button class="secondary" id="soundBtn">🔇 SOUND OFF</button></div>
 </section>
-<div class="notice">V12: swipe steering is supported on touch screens. Your new practice profile starts with $5.00 SIM USD. Each road coin adds $1 .00 SIM USD to the practice-only score wallet. Coin groups appear more slowly; streak bonuses increase score only, not wallet value. The simulated wallet and best score save on this device and can sync to your own Supabase account. They are not real funds, not a deposit, and not withdrawable. No deposits or withdrawals are enabled.</div>
+<div class="notice">V12: swipe steering is supported on touch screens. Your new practice profile starts with $5.00 SIM USD. Each road coin adds $1.00 SIM USD to the practice-only score wallet. Coin groups appear more slowly; streak bonuses increase score only, not wallet value. The simulated wallet and best score save on this device and can sync to your own Supabase account. They are not real funds, not a deposit, and not withdrawable. No deposits or withdrawals are enabled.</div>
 </aside>
 </div>
 <footer>CASHRUSH NITRO · ARCADE PRACTICE PROTOTYPE</footer>
@@ -164,7 +164,7 @@ function spawnCoin(){
 function overlap(a,b){return Math.abs(a.x-b.x)<42&&Math.abs(a.y-b.y)<72}
 function endRace(){
  running=false;cancelAnimationFrame(raf);notifyParentProgress(true); // each collected coin was already added to the simulated wallet
- $('overlayTitle').textContent='RACE OVER';$('overlayText').textContent=`Score ${Math.floor(score)} · ${coins} coins collected. You collected ${coins} coins at $1 SIM USD each. Practice total: ${coins.toLocaleString()} — not real money.`;
+ $('overlayTitle').textContent='RACE OVER';$('overlayText').textContent=`Score ${Math.floor(score)} · ${coins} practice coins collected. SIM wallet: ${Number(wallet).toFixed(2)} SIM USD. Not real money.`;
  $('startBtn').textContent='RACE AGAIN';$('overlay').classList.remove('hide');$('event').textContent='Crash! Tune your steering and try again.';beep(130,.22,'sawtooth');hud();
 }
 function update(dt){
@@ -254,6 +254,7 @@ window.addEventListener('message',e=>{
    restoringCloud=false;
    document.querySelectorAll('.carpick').forEach(b=>b.classList.toggle('active',+b.dataset.car===carIndex));
    hud();render();notifyParentProgress(true);
+   try{const targetOrigin=location.origin==='null'?'*':location.origin;window.parent.postMessage({type:'CRN_PROGRESS_RESTORED'},targetOrigin)}catch(e){}
  }
 });
 hud();render();
