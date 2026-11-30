@@ -21,6 +21,12 @@ const sections = [
 ];
 
 const markets = ['Volatility 10 Index', 'Volatility 25 Index', 'Volatility 50 Index', 'Volatility 75 Index', 'Volatility 100 Index'];
+// Additional synthetic markets are listed separately until their exact active-symbol codes are verified from Deriv.
+const additionalMarkets = [
+    { name: 'Boom 1000', group: 'Boom / Crash' },
+    { name: 'Crash 500', group: 'Boom / Crash' },
+    { name: 'Step Index', group: 'Step Indices' },
+];
 const contracts = ['Over / Under', 'Matches', 'Differs', 'Even / Odd'];
 
 const freeBots = markets.flatMap((market) =>
@@ -168,11 +174,30 @@ const ToolsPage = () => {
                             </div>
                         </section>
                     )}
+                    {active.id === 'dashboard' && (
+                        <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(165px,1fr))', gap: 10, marginBottom: 14 }}>
+                            {[
+                                { title: 'Account balance', value: 'Connect Deriv to view', note: 'No demo or real balance is fabricated' },
+                                { title: 'Deriv API', value: 'Not connected', note: 'Official account authorization required' },
+                                { title: 'Order placement', value: 'Disabled', note: 'Manual review only in this preview' },
+                                { title: 'Volatility markets', value: '5 supported', note: 'R_10 · R_25 · R_50 · R_75 · R_100' },
+                            ].map(item => (
+                                <article key={item.title} style={{ ...panel, padding: 13 }}>
+                                    <div style={{ ...muted, fontSize: 11 }}>{item.title}</div>
+                                    <div style={{ color: '#43e2a0', fontSize: 17, fontWeight: 850, margin: '7px 0 4px' }}>{item.value}</div>
+                                    <div style={{ ...muted, fontSize: 10, lineHeight: 1.45 }}>{item.note}</div>
+                                </article>
+                            ))}
+                        </section>
+                    )}
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 12, alignItems: 'start' }}>
                         <aside style={{ display: 'grid', gap: 12 }}>
                             <section style={panel}>
                                 <h3 style={{ margin: '0 0 12px' }}>Markets</h3>
+                                <div style={{ color: '#43e2a0', fontSize: 10, fontWeight: 800, letterSpacing: '.12em', marginBottom: 4 }}>VOLATILITY INDICES</div>
                                 {markets.map(name => <div key={name} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '11px 0', borderBottom: '1px solid #263b56', fontSize: 12 }}><span>{name}</span><span style={muted}>Waiting for feed</span></div>)}
+                                <div style={{ color: '#8bcaff', fontSize: 10, fontWeight: 800, letterSpacing: '.12em', margin: '14px 0 4px' }}>OTHER SYNTHETIC MARKETS</div>
+                                {additionalMarkets.map(item => <div key={item.name} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '10px 0', borderBottom: '1px solid #263b56', fontSize: 12 }}><span>{item.name}</span><span style={muted}>Symbol check pending</span></div>)}
                             </section>
                             <section style={{ ...panel, background: 'linear-gradient(135deg,#152b48,#10223a)' }}><div style={{ color: '#36aaff', fontWeight: 800 }}>CASHRUSH NITRO · ARCADE RACING</div><p style={{ ...muted, fontSize: 12 }}>Launch the playable racing prototype inside MBUNIFX.PRO. The $5.00 SIM USD practice wallet is not real money; the proposed $5 deposit remains disabled.</p><button onClick={() => window.location.assign(`${isPreviewMode() ? PREVIEW_BASE_PATH : ''}/cashrush/index.html`)} style={{ ...field, marginTop: 0, border: '1px solid #087ce2', background: '#0759a8', fontWeight: 800, cursor: 'pointer' }}>PLAY CASHRUSH NITRO →</button></section>
                         </aside>
