@@ -134,7 +134,9 @@ function sendProgressRequest(){
 }
 async function loadVip(){
  if(!client||!currentUser)return;
- const {data,error}=await client.from('vip_entitlements').select('status').eq('user_id',currentUser.id).maybeSingle();
+ const userId=currentUser.id;
+ const {data,error}=await client.from('vip_entitlements').select('status').eq('user_id',userId).maybeSingle();
+ if(currentUser?.id!==userId)return;
  if(error){$('vipStatus').textContent='NOT CHECKED';$('vipValue').textContent='Database setup needed';return}
  const status=data?.status||'inactive';
  $('vipStatus').textContent=status.toUpperCase();
