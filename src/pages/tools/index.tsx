@@ -29,15 +29,21 @@ const additionalMarkets = [
 ];
 const contracts = ['Over / Under', 'Matches', 'Differs', 'Even / Odd'];
 
-const freeBots = markets.flatMap((market) =>
-    contracts.map((contract) => ({
-        id: market.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + contract.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-        market,
-        contract,
-        level: contract === 'Matches' || contract === 'Differs' ? 'Intermediate' : 'Beginner',
-        description: `Starter ${contract.toLowerCase()} strategy for ${market}. Review the entry rules, use demo mode first and keep strict stake limits.`,
-    }))
-);
+const freeBots = [
+    { id: 'cold-zone-hunter', name: 'Cold Zone Hunter', market: 'Volatility 25 Index', contract: 'Over / Under', level: 'Intermediate', description: 'Tracks less frequent recent last digits as a research watchlist. A cold digit is not a prediction; test the rule on historical and demo data.' },
+    { id: 'digit-average-flow', name: 'Digit Average Flow', market: 'Volatility 10 Index', contract: 'Matches', level: 'Beginner', description: 'Reviews the recent distribution of last digits and lets you compare a selected digit with the observed sample.' },
+    { id: 'mean-reversion', name: 'Mean Reversion', market: 'Volatility 50 Index', contract: 'Even / Odd', level: 'Intermediate', description: 'A practice template for studying deviations from a rolling reference. It does not assume prices or digit outcomes must revert.' },
+    ...markets.flatMap((market) =>
+        contracts.map((contract) => ({
+            id: market.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + contract.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+            name: market.replace(' Index', '') + ' ' + contract,
+            market,
+            contract,
+            level: contract === 'Matches' || contract === 'Differs' ? 'Intermediate' : 'Beginner',
+            description: `Starter ${contract.toLowerCase()} strategy for ${market}. Review the entry rules, use demo mode first and keep strict stake limits.`,
+        }))
+    ),
+];
 
 const shell: CSSProperties = { minHeight: '100%', background: '#071426', color: '#eef5ff', padding: '12px clamp(10px, 2vw, 24px) 36px' };
 const panel: React.CSSProperties = { background: 'linear-gradient(145deg,#12243b,#0d1b2e)', border: '1px solid #263d5a', borderRadius: 14, padding: 16, minWidth: 0, boxShadow: '0 8px 24px rgba(0,0,0,.18)' };
@@ -111,7 +117,7 @@ const ToolsPage = () => {
                             {visibleBots.map(bot => (
                                 <article key={bot.id} style={{ ...panel, display: 'flex', flexDirection: 'column', gap: 9 }}>
                                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}><span style={{ color: '#43e2a0', fontSize: 10, fontWeight: 800, letterSpacing: '.12em' }}>FREE TEMPLATE #{String(freeBots.indexOf(bot) + 1).padStart(2, '0')}</span><span style={{ color: '#f2c56d', fontSize: 10 }}>{bot.level}</span></div>
-                                    <h3 style={{ margin: 0, fontSize: 17 }}>{bot.market.replace(' Index', '')}</h3>
+                                    <h3 style={{ margin: 0, fontSize: 17 }}>{bot.name}</h3>
                                     <div style={{ display: 'inline-flex', alignSelf: 'flex-start', border: '1px solid #315477', borderRadius: 20, padding: '5px 9px', color: '#8bcaff', fontSize: 11 }}>{bot.contract}</div>
                                     <p style={{ ...muted, fontSize: 12, lineHeight: 1.5, margin: '2px 0 8px', flex: 1 }}>{bot.description}</p>
                                     <button onClick={() => navigate('/tools/bot-builder', { state: { selectedBot: bot } })} style={{ ...field, marginTop: 0, border: '1px solid #087ce2', background: '#0759a8', fontWeight: 800, cursor: 'pointer' }}>LOAD THIS BOT IN BUILDER →</button>
@@ -139,7 +145,7 @@ const ToolsPage = () => {
                         {selectedBot ? (
                             <div style={{ border: '1px solid #087c83', background: '#082e35', borderRadius: 11, padding: 14, marginBottom: 14 }}>
                                 <div style={{ color: '#43e2a0', fontSize: 10, fontWeight: 800, letterSpacing: '.12em' }}>LOADED FROM FREE BOTS</div>
-                                <h3 style={{ margin: '7px 0' }}>{selectedBot.market} · {selectedBot.contract}</h3>
+                                <h3 style={{ margin: '7px 0' }}>{selectedBot.name} · {selectedBot.market}</h3>
                                 <p style={{ ...muted, fontSize: 12, margin: 0 }}>{selectedBot.description}</p>
                             </div>
                         ) : <p style={muted}>Choose a Free Bot template to load its market and contract settings here, or configure a strategy in the original Deriv Bot Builder.</p>}
@@ -225,6 +231,9 @@ const ToolsPage = () => {
                     </div>
                     </>
                 )}
+                <footer style={{ textAlign: 'center', color: '#9fb2ca', fontSize: 11, padding: '24px 8px 8px', borderTop: '1px solid #263d59', marginTop: 20 }}>
+                    © 2026 MBUNIFX.PRO. All rights reserved. Market data and trading features are shown only when verified connections are available.
+                </footer>
             </div>
         </main>
     );
