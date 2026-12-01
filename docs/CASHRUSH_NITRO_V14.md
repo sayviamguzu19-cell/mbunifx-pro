@@ -30,3 +30,10 @@
 These updates are on `feature/mbunifx-14-sections`, not production. Pull request #1 remains a draft. Configure the exact Supabase project URL and publishable key you control, set its Auth Site URL and allowed Redirect URLs to the deployed HTTPS origin, run `supabase/cashrush_nitro_schema.sql`, and test signup, email confirmation, logout/login persistence, and progress isolation with two test accounts. Then run the full Rsbuild build and test the game on an Android phone.
 
 Before any real-money feature is considered, require a verified payment provider, server-created checkout, signed webhook verification, an idempotent server-side ledger, fraud controls, a funded rewards model, and Kenyan legal/compliance review.
+
+
+## Repository configuration safety
+
+- Added a root `.gitignore` for local `.env` files, Cloudflare `.dev.vars`, dependency folders and build output.
+- Added `.env.example` containing placeholders only. Never paste a service-role key or provider secret into this template.
+- Repository inspection also found a populated `GD_API_KEY` in the public default-branch `.env` file. Treat that key as exposed: restrict/rotate it in Google Cloud and move required deployment values into Cloudflare Pages environment settings. The tracked default-branch `.env` was not deleted in this pass because the current Pages build's dependency on those values has not been verified.
