@@ -49,7 +49,7 @@ summary{font-size:12px;font-weight:900;color:#ffe49a;cursor:pointer}
 <div class="grid">
 <div class="box">
 <h2>👤 PLAYER ACCOUNT <span id="accountStatus" class="status">NOT CONNECTED</span></h2>
-<p class="small">Connect your own Supabase project first. Email/password is sent directly to Supabase Auth. This page does not save or log your password.</p>
+<p class="small">Connect the Supabase project you control. No project is preselected here; enter its Project URL and publishable key below. Never use a service_role key in this browser. Email/password is sent directly to Supabase Auth; this page does not save or log your password.</p>
 <details id="configDetails" open>
 <summary>STEP 1 · CONNECT SUPABASE PROJECT</summary>
 <label for="projectUrl">SUPABASE PROJECT URL</label>
@@ -113,8 +113,8 @@ summary{font-size:12px;font-weight:900;color:#ffe49a;cursor:pointer}
 const $=id=>document.getElementById(id);
 const frame=$('gameFrame');
 let client=null,currentUser=null,pendingRestore=null,latestProgress=null,syncTimer=null,saving=false,saveRequested=false,lastHandledUser='',accountHydrating=false;
-const DEFAULT_SUPABASE_URL='https://declofaqdlqtgbtjyorn.supabase.co';
-const DEFAULT_SUPABASE_PUBLIC_KEY='sb_publishable_OCeeSxbYdAVFCO417FGRww_jhiikjJE';
+const DEFAULT_SUPABASE_URL='';
+const DEFAULT_SUPABASE_PUBLIC_KEY='';
 const isSecureOrigin=()=>location.protocol==='https:'||(location.protocol==='http:'&&['localhost','127.0.0.1'].includes(location.hostname));
 const safeStore=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const safeRead=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
