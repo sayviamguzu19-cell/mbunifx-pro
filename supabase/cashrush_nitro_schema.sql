@@ -90,6 +90,8 @@ comment on table public.vip_activation_codes is 'Hashed one-use VIP codes. Serve
 alter table public.vip_entitlements add column if not exists expires_at timestamptz;
 alter table public.vip_activation_codes add column if not exists expires_at timestamptz;
 
+drop function if exists public.crn_redeem_vip_code(text);
+
 create or replace function public.crn_redeem_vip_code(p_user_id uuid, p_code_hash text)
 returns table(status text, expires_at timestamptz)
 language plpgsql
