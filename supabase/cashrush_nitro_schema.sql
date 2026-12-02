@@ -106,37 +106,33 @@ $;
 alter table public.vip_entitlements add column if not exists expires_at timestamptz;
 alter table public.vip_activation_codes add column if not exists expires_at timestamptz;
 
-create or replace function public.crn_redeem_vip_code(p_code text)
+create or replace function public.crn_redeem_vip_code(p_user_id uuid, p_code_hash text)
 returns table(status text, expires_at timestamptz)
 language plpgsql
 security definer
-set search_path = pg_catalog, extensions, pg_temp
+set search_path = ''
 as $$
 declare
-  v_user_id uuid := auth.uid();
-  v_code_hash text;
   v_code_id uuid;
-  v_access_expires_at timestamptz := now() + interval '14 days';
+  v_access_expires_at timestamptz := pg_catalog.now() + interval '14 days';
 begin
-  if v_user_id is null then
-    raise exception 'Authentication required' using errcode = '28000';
+  -- This privileged RPC is callable only by the Edge Function's service_role client.
+  if p_user_id is null or not exists (select 1 from auth.users where id = p_user_id) then
+    raise exception 'Invalid account' using errcode = '22023';
   end if;
 
-  if p_code is null or pg_catalog.length(pg_catalog.btrim(p_code)) < 8 or pg_catalog.length(pg_catalog.btrim(p_code)) > 128 then
+  if p_code_hash is null or p_code_hash !~ '^[0-9a-f]{64}$' then
     raise exception 'Invalid or expired access code' using errcode = '22023';
   end if;
 
-  -- Only the hash is stored in the table. The raw code is never persisted by this function.
-  v_code_hash := pg_catalog.encode(extensions.digest(pg_catalog.lower(pg_catalog.btrim(p_code)), 'sha256'), 'hex');
-
-  -- A conditional UPDATE makes redemption single-use even if two requests arrive together.
+  -- Conditional UPDATE makes redemption single-use even when requests race.
   update public.vip_activation_codes c
-     set assigned_user_id = v_user_id,
-         redeemed_at = now()
-   where c.code_hash = v_code_hash
+     set assigned_user_id = p_user_id,
+         redeemed_at = pg_catalog.now()
+   where c.code_hash = p_code_hash
      and c.redeemed_at is null
-     and (c.assigned_user_id is null or c.assigned_user_id = v_user_id)
-     and (c.expires_at is null or c.expires_at > now())
+     and (c.assigned_user_id is null or c.assigned_user_id = p_user_id)
+     and (c.expires_at is null or c.expires_at > pg_catalog.now())
   returning c.id into v_code_id;
 
   if v_code_id is null then
@@ -144,7 +140,7 @@ begin
   end if;
 
   insert into public.vip_entitlements (user_id, status, activated_at, expires_at)
-  values (v_user_id, 'active', now(), v_access_expires_at)
+  values (p_user_id, 'active', pg_catalog.now(), v_access_expires_at)
   on conflict (user_id) do update
     set status = 'active',
         activated_at = excluded.activated_at,
@@ -154,9 +150,8 @@ begin
 end;
 $$;
 
-revoke all on function public.crn_redeem_vip_code(text) from public, anon;
-grant execute on function public.crn_redeem_vip_code(text) to authenticated;
+-- The browser cannot call this privileged function. Only the Edge Function uses service_role.
+revoke all on function public.crn_redeem_vip_code(uuid, text) from public, anon, authenticated;
+grant execute on function public.crn_redeem_vip_code(uuid, text) to service_role;
 
-comment on column public.vip_entitlements.expires_at is 'Optional expiry for a non-financial VIP access entitlement.';
-comment on column public.vip_activation_codes.expires_at is 'Optional expiry for an unused one-time VIP access code.';
-comment on function public.crn_redeem_vip_code(text) is 'Atomically redeems one hashed VIP code for the authenticated user for 14 days. No payment or money movement.';
+comment on function public.crn_redeem_vip_code(uuid, text) is 'Service-role-only transactional redemption of a SHA-256 VIP code for 14 days. No payment or money movement.';
