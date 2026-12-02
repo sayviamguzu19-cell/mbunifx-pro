@@ -17,12 +17,12 @@
 3. Confirm the function `public.crn_redeem_vip_code(text)` exists and is executable by the `authenticated` role.
 4. Set the Supabase Auth Site URL and Redirect URLs to the deployed HTTPS CASHRUSH/MBUNIFX origin.
 
-The RPC uses the `pgcrypto` extension for SHA-256. The function is `SECURITY DEFINER`, has a fixed search path, checks `auth.uid()`, performs a conditional update so a code can be redeemed only once, and updates the entitlement in the same database transaction. Raw codes are never written to a table.
+The RPC uses the `pgcrypto` extension in the `extensions` schema for SHA-256. The function is `SECURITY DEFINER`, has a fixed search path that excludes the writable `public` schema, checks `auth.uid()`, performs a conditional update so a code can be redeemed only once, and updates the entitlement in the same database transaction. Raw codes are never written to a table.
 
 ## Issuing a code safely
 
 - Generate a high-entropy random code outside the browser and outside the public repository.
-- Calculate SHA-256 over the lowercase, trimmed code and store only the lowercase hex digest in `vip_activation_codes.code_hash`.
+- Calculate SHA-256 over the lowercase, trimmed code and store only the lowercase hex digest in `vip_activation_codes.code_hash`. The SQL extension function is `extensions.digest(lower(trim(code)), 'sha256')`; the matching hex conversion is `encode(..., 'hex')`.
 - Insert the hash through the trusted Supabase SQL Editor or a future restricted admin tool. Set `expires_at` if the unused code itself should expire.
 - Deliver the plaintext code privately to its intended player. Never commit a real code, hash-generation secret, service-role key, or database password to GitHub.
 - Do not let normal players read or write `vip_activation_codes`; the existing grants keep that table inaccessible to the browser role.
