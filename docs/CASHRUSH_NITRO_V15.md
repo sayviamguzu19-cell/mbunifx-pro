@@ -22,7 +22,7 @@ The Edge Function verifies the Supabase session with `auth.getUser(token)`, hash
 ## Issuing a code safely
 
 - Generate a high-entropy random code outside the browser and outside the public repository.
-- Calculate SHA-256 over the lowercase, trimmed code and store only the lowercase hex digest in `vip_activation_codes.code_hash`. The database migration enables `pgcrypto` in the `extensions` schema for trusted admin-side code issuance.
+- Calculate SHA-256 over the lowercase, trimmed code and store only the lowercase hex digest in `vip_activation_codes.code_hash`. Use a trusted local tool or admin workflow to generate the SHA-256 hex digest; never store plaintext codes in the database or repository.
 - Insert the hash through the trusted Supabase SQL Editor or a future restricted admin tool. Set `expires_at` if the unused code itself should expire.
 - Deliver the plaintext code privately to its intended player. Never commit a real code, hash-generation secret, service-role key, or database password to GitHub.
 - Do not let normal players read or write `vip_activation_codes`; the existing grants keep that table inaccessible to the browser role. The redemption RPC is granted only to `service_role`, not to `anon` or `authenticated`.
