@@ -85,23 +85,7 @@ comment on table public.vip_activation_codes is 'Hashed one-use VIP codes. Serve
 
 -- V15: one-time VIP access-code redemption.
 -- This is an access entitlement only. It is not a payment, deposit, cash wallet or payout.
--- Supabase commonly keeps pgcrypto in the extensions schema.
-create schema if not exists extensions;
-create extension if not exists pgcrypto with schema extensions;
-do $
-declare
-  v_extension_schema text;
-begin
-  select n.nspname into v_extension_schema
-    from pg_extension e
-    join pg_namespace n on n.oid = e.extnamespace
-   where e.extname = 'pgcrypto';
-  if v_extension_schema is not null and v_extension_schema <> 'extensions' then
-    execute 'alter extension pgcrypto set schema extensions';
-  end if;
-end;
-$;
-
+-- The Edge Function hashes codes with Web Crypto; no database extension is needed for redemption.
 -- Keep this idempotent for projects that already ran the V11/V14 schema.
 alter table public.vip_entitlements add column if not exists expires_at timestamptz;
 alter table public.vip_activation_codes add column if not exists expires_at timestamptz;
