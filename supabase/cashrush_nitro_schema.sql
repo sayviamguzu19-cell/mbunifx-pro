@@ -1,4 +1,4 @@
--- CASHRUSH NITRO V11 · Supabase schema
+-- CASHRUSH NITRO V15 · Supabase schema
 -- Run in the SQL Editor of the Supabase project you own.
 -- This stores practice progress and read-only VIP status only.
 -- It does NOT create a real-money wallet, accept deposits, or enable payouts.
