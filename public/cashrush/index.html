@@ -259,7 +259,7 @@ $("redeemVipBtn").addEventListener("click",async()=>{
  if(!/^[A-Za-z0-9_-]{8,128}$/.test(code))return message("Enter a valid access code (8–128 letters, numbers, _ or -).");
  $("redeemVipBtn").disabled=true;
  try{
-   const {error}=await client.rpc("crn_redeem_vip_code",{p_code:code});
+   const {error}=await client.functions.invoke("redeem-vip-code",{body:{code}});
    if(error)throw error;
    $("vipCode").value="";
    await loadVip();
