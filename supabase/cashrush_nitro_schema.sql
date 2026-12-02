@@ -86,7 +86,21 @@ comment on table public.vip_activation_codes is 'Hashed one-use VIP codes. Serve
 -- V15: one-time VIP access-code redemption.
 -- This is an access entitlement only. It is not a payment, deposit, cash wallet or payout.
 -- Supabase commonly keeps pgcrypto in the extensions schema.
+create schema if not exists extensions;
 create extension if not exists pgcrypto with schema extensions;
+do $
+declare
+  v_extension_schema text;
+begin
+  select n.nspname into v_extension_schema
+    from pg_extension e
+    join pg_namespace n on n.oid = e.extnamespace
+   where e.extname = 'pgcrypto';
+  if v_extension_schema is not null and v_extension_schema <> 'extensions' then
+    execute 'alter extension pgcrypto set schema extensions';
+  end if;
+end;
+$;
 
 -- Keep this idempotent for projects that already ran the V11/V14 schema.
 alter table public.vip_entitlements add column if not exists expires_at timestamptz;
@@ -96,7 +110,7 @@ create or replace function public.crn_redeem_vip_code(p_code text)
 returns table(status text, expires_at timestamptz)
 language plpgsql
 security definer
-set search_path = public, extensions, pg_temp
+set search_path = pg_catalog, extensions, pg_temp
 as $$
 declare
   v_user_id uuid := auth.uid();
@@ -108,12 +122,12 @@ begin
     raise exception 'Authentication required' using errcode = '28000';
   end if;
 
-  if p_code is null or length(btrim(p_code)) < 8 or length(btrim(p_code)) > 128 then
+  if p_code is null or pg_catalog.length(pg_catalog.btrim(p_code)) < 8 or pg_catalog.length(pg_catalog.btrim(p_code)) > 128 then
     raise exception 'Invalid or expired access code' using errcode = '22023';
   end if;
 
   -- Only the hash is stored in the table. The raw code is never persisted by this function.
-  v_code_hash := encode(digest(lower(btrim(p_code)), 'sha256'), 'hex');
+  v_code_hash := pg_catalog.encode(extensions.digest(pg_catalog.lower(pg_catalog.btrim(p_code)), 'sha256'), 'hex');
 
   -- A conditional UPDATE makes redemption single-use even if two requests arrive together.
   update public.vip_activation_codes c
