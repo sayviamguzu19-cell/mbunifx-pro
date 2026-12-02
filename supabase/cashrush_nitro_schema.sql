@@ -23,6 +23,7 @@ create table if not exists public.vip_entitlements (
   status text not null default 'inactive'
     check (status in ('inactive','active','revoked')),
   activated_at timestamptz,
+  expires_at timestamptz,
   updated_at timestamptz not null default now()
 );
 create table if not exists public.vip_activation_codes (
@@ -30,6 +31,7 @@ create table if not exists public.vip_activation_codes (
   code_hash text not null unique,
   assigned_user_id uuid references auth.users(id) on delete set null,
   redeemed_at timestamptz,
+  expires_at timestamptz,
   created_at timestamptz not null default now()
 );
 
@@ -79,3 +81,68 @@ revoke all on function public.crn_touch_updated_at() from public, anon, authenti
 comment on table public.player_progress is 'CASHRUSH NITRO practice progress only; demo_wallet is simulated USD, not real money.';
 comment on column public.player_progress.demo_wallet is 'SIM USD practice balance only. Never use as a cash ledger.';
 comment on table public.vip_activation_codes is 'Hashed one-use VIP codes. Server/Edge Function only; no client access.';
+
+
+-- V15: one-time VIP access-code redemption.
+-- This is an access entitlement only. It is not a payment, deposit, cash wallet or payout.
+-- Supabase commonly keeps pgcrypto in the extensions schema.
+create extension if not exists pgcrypto with schema extensions;
+
+-- Keep this idempotent for projects that already ran the V11/V14 schema.
+alter table public.vip_entitlements add column if not exists expires_at timestamptz;
+alter table public.vip_activation_codes add column if not exists expires_at timestamptz;
+
+create or replace function public.crn_redeem_vip_code(p_code text)
+returns table(status text, expires_at timestamptz)
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_code_hash text;
+  v_code_id uuid;
+  v_access_expires_at timestamptz := now() + interval '14 days';
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required' using errcode = '28000';
+  end if;
+
+  if p_code is null or length(btrim(p_code)) < 8 or length(btrim(p_code)) > 128 then
+    raise exception 'Invalid or expired access code' using errcode = '22023';
+  end if;
+
+  -- Only the hash is stored in the table. The raw code is never persisted by this function.
+  v_code_hash := encode(digest(lower(btrim(p_code)), 'sha256'), 'hex');
+
+  -- A conditional UPDATE makes redemption single-use even if two requests arrive together.
+  update public.vip_activation_codes c
+     set assigned_user_id = v_user_id,
+         redeemed_at = now()
+   where c.code_hash = v_code_hash
+     and c.redeemed_at is null
+     and (c.assigned_user_id is null or c.assigned_user_id = v_user_id)
+     and (c.expires_at is null or c.expires_at > now())
+  returning c.id into v_code_id;
+
+  if v_code_id is null then
+    raise exception 'Invalid or expired access code' using errcode = 'P0001';
+  end if;
+
+  insert into public.vip_entitlements (user_id, status, activated_at, expires_at)
+  values (v_user_id, 'active', now(), v_access_expires_at)
+  on conflict (user_id) do update
+    set status = 'active',
+        activated_at = excluded.activated_at,
+        expires_at = excluded.expires_at;
+
+  return query select 'active'::text, v_access_expires_at;
+end;
+$$;
+
+revoke all on function public.crn_redeem_vip_code(text) from public, anon;
+grant execute on function public.crn_redeem_vip_code(text) to authenticated;
+
+comment on column public.vip_entitlements.expires_at is 'Optional expiry for a non-financial VIP access entitlement.';
+comment on column public.vip_activation_codes.expires_at is 'Optional expiry for an unused one-time VIP access code.';
+comment on function public.crn_redeem_vip_code(text) is 'Atomically redeems one hashed VIP code for the authenticated user for 14 days. No payment or money movement.';
