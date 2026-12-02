@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#07101c">
-<title>CASHRUSH NITRO V12 — Arcade Racing + SIM USD Practice Wallet</title>
+<title>CASHRUSH NITRO V15 — Arcade Racing + SIM USD Practice Wallet</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:radial-gradient(ellipse at 50% 0,#203654,#07101c 65%);color:#f5f8ff;font-family:system-ui,Arial,sans-serif}
@@ -34,7 +34,9 @@ summary{font-size:12px;font-weight:900;color:#ffe49a;cursor:pointer}
 #gameArea{display:none}
 #gameArea iframe{display:block;width:100%;height:900px;min-height:760px;border:0;border-radius:14px;background:#07101c;transition:height .15s ease}
 .price{font-size:32px;color:#ffd447;font-weight:1000;margin:8px 0}
-.vipline{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px;background:#0a1728;border:1px solid #2d4058;border-radius:11px;margin-top:10px}
+.vipline{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px;background:#0a1728;border:1px solid #2d4058;border-radius:11px}
+.code-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}.code-entry button{width:auto;white-space:nowrap;margin:0}.code-entry input{min-width:0}
+@media(max-width:680px){.code-entry{grid-template-columns:1fr}.code-entry button{width:100%}}
 @media(max-width:680px){.grid{grid-template-columns:1fr}header{align-items:flex-start}#gameArea iframe{height:980px}.row{flex-direction:column}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
@@ -92,6 +94,11 @@ summary{font-size:12px;font-weight:900;color:#ffe49a;cursor:pointer}
 <div class="vipline"><span class="small">DEPOSIT STATUS</span><b id="depositStatus">NOT AVAILABLE</b></div>
 <div class="vipline"><span class="small">PAYMENT PROVIDER</span><b>NOT CONNECTED</b></div>
 <div class="vipline"><span class="small">VIP ACCESS</span><b id="vipValue">Separate setup · inactive</b></div>
+<div id="vipRedeemArea" style="display:none;margin-top:12px">
+<label for="vipCode">ONE-TIME VIP ACCESS CODE</label>
+<div class="code-entry"><input id="vipCode" type="password" placeholder="Enter your access code" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="redeemVipBtn" type="button">REDEEM CODE</button></div>
+<p class="small">Only use a code issued by the project owner. Codes are single-use and are sent to the secure database function; this page does not save them.</p>
+</div>
 <button id="depositBtn" type="button" disabled>DEPOSIT $5.00 · NOT AVAILABLE</button>
 <div class="note">Do not send money yet. Deposits/withdrawals require a verified provider, server-created checkout, signed webhook verification, an idempotent server-side ledger, fraud controls, refunds/disputes handling, a funded rewards model and Kenyan legal/compliance review. No real-money wallet or payout is active.</div>
 </div>
@@ -135,13 +142,14 @@ function sendProgressRequest(){
 async function loadVip(){
  if(!client||!currentUser)return;
  const userId=currentUser.id;
- const {data,error}=await client.from('vip_entitlements').select('status').eq('user_id',userId).maybeSingle();
+ const {data,error}=await client.from('vip_entitlements').select('status,expires_at').eq('user_id',userId).maybeSingle();
  if(currentUser?.id!==userId)return;
- if(error){$('vipStatus').textContent='NOT CHECKED';$('vipValue').textContent='Database setup needed';return}
- const status=data?.status||'inactive';
+ if(error){$('vipStatus').textContent='NOT CHECKED';$('vipValue').textContent='Apply the V15 SQL update';return}
+ const expired=Boolean(data?.expires_at&&new Date(data.expires_at).getTime()<=Date.now());
+ const status=expired?'expired':(data?.status||'inactive');
  $('vipStatus').textContent=status.toUpperCase();
  $('vipStatus').classList.toggle('good',status==='active');
- $('vipValue').textContent=status==='active'?'ACTIVE':status==='revoked'?'REVOKED':'INACTIVE';
+ $('vipValue').textContent=status==='active'?(data.expires_at?'ACTIVE · UNTIL '+new Date(data.expires_at).toLocaleDateString():'ACTIVE'):status==='expired'?'EXPIRED':status==='revoked'?'REVOKED':'INACTIVE';
 }
 async function loadProgress(){
  if(!client||!currentUser)return;
@@ -227,6 +235,7 @@ async function handleSession(session){
    accountHydrating=false;clearTimeout(syncTimer);saveRequested=false;pendingRestore=null;latestProgress=null;
    currentUser=null;lastHandledUser='';
    $('signedArea').style.display='none';
+   $('vipRedeemArea').style.display='none';
    $('authArea').style.display=client?'block':'none';
    $('signedEmail').textContent='';
    $('vipStatus').textContent='NOT VERIFIED';$('vipStatus').classList.remove('good');$('vipValue').textContent='Not checked';
@@ -236,7 +245,7 @@ async function handleSession(session){
    return;
  }
  currentUser=user;
- $('signedArea').style.display='block';$('authArea').style.display='none';
+ $('signedArea').style.display='block';$('authArea').style.display='none';$('vipRedeemArea').style.display='block';
  $('signedEmail').textContent=user.email||'Google account';
  $('accountStatus').textContent='ACCOUNT ACTIVE';$('accountStatus').classList.add('good');
  if(lastHandledUser===user.id)return;
@@ -244,6 +253,21 @@ async function handleSession(session){
  lastHandledUser=user.id;
  await loadProgress();await loadVip();
 }
+$("redeemVipBtn").addEventListener("click",async()=>{
+ if(!client||!currentUser)return message("Sign in before redeeming a VIP code.");
+ const code=$("vipCode").value.trim();
+ if(!/^[A-Za-z0-9_-]{8,128}$/.test(code))return message("Enter a valid access code (8–128 letters, numbers, _ or -).");
+ $("redeemVipBtn").disabled=true;
+ try{
+   const {error}=await client.rpc("crn_redeem_vip_code",{p_code:code});
+   if(error)throw error;
+   $("vipCode").value="";
+   await loadVip();
+   message("VIP access code redeemed. This grants access only; it is not a deposit, cash balance or payout.");
+ }catch(e){message("Code not accepted. Check that it is valid, unused and not expired, and that the V15 SQL update has been applied.");}
+ finally{$("redeemVipBtn").disabled=false}
+});
+
 async function connectProject(showMessage=true){
  if(!isSecureOrigin()){message('Email/password account access needs HTTPS or localhost. The arcade game can still be previewed.');return}
  const url=$('projectUrl').value.trim().replace(/\/+$/,'');
