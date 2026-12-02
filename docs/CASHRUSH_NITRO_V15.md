@@ -43,7 +43,8 @@ The Edge Function verifies the Supabase session with `auth.getUser(token)`, hash
 
 ## Verification in this pass
 
-- Parsed the updated account page's inline JavaScript successfully with the JavaScript runtime parser.
+- Parsed the updated account page and existing arcade game's inline JavaScript successfully with the JavaScript runtime parser.
 - Reviewed the SQL for authenticated-user checks, fixed search path, hash-only storage, single-use conditional update, and transactionally coupled entitlement activation.
+- Confirmed the account page calls the Edge Function, the database RPC is granted only to `service_role`, and the previous browser-callable `crn_redeem_vip_code(text)` signature is dropped by the schema update.
 - Did not run the SQL against the live Supabase project because no database connection or project-admin access is available in this run.
 - Did not perform live email confirmation, login, code redemption, Android gameplay, or a full Rsbuild production build.
