@@ -141,3 +141,60 @@ revoke all on function public.crn_redeem_vip_code(uuid, text) from public, anon,
 grant execute on function public.crn_redeem_vip_code(uuid, text) to service_role;
 
 comment on function public.crn_redeem_vip_code(uuid, text) is 'Service-role-only transactional redemption of a SHA-256 VIP code for 14 days. No payment or money movement.';
+
+
+-- V16: server-side VIP redemption throttling.
+-- Five attempts per signed-in account per rolling 15-minute window.
+create table if not exists public.vip_redemption_attempts (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  window_started_at timestamptz not null default pg_catalog.now(),
+  attempt_count integer not null default 0 check (attempt_count >= 0)
+);
+alter table public.vip_redemption_attempts enable row level security;
+revoke all on public.vip_redemption_attempts from public, anon, authenticated;
+
+create or replace function public.crn_check_vip_attempt(p_user_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_started timestamptz;
+  v_count integer;
+begin
+  if p_user_id is null or not exists (select 1 from auth.users where id = p_user_id) then
+    return false;
+  end if;
+
+  insert into public.vip_redemption_attempts(user_id, window_started_at, attempt_count)
+  values (p_user_id, pg_catalog.now(), 1)
+  on conflict (user_id) do nothing;
+
+  select window_started_at, attempt_count
+    into v_started, v_count
+    from public.vip_redemption_attempts
+   where user_id = p_user_id
+   for update;
+
+  if v_started <= pg_catalog.now() - interval '15 minutes' then
+    update public.vip_redemption_attempts
+       set window_started_at = pg_catalog.now(), attempt_count = 1
+     where user_id = p_user_id;
+    return true;
+  end if;
+
+  if v_count >= 5 then
+    return false;
+  end if;
+
+  update public.vip_redemption_attempts
+     set attempt_count = attempt_count + 1
+   where user_id = p_user_id;
+  return true;
+end;
+$$;
+
+revoke all on function public.crn_check_vip_attempt(uuid) from public, anon, authenticated;
+grant execute on function public.crn_check_vip_attempt(uuid) to service_role;
+comment on table public.vip_redemption_attempts is 'Server-only per-account rate limit for VIP code redemption attempts.';
