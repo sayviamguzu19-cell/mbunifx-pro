@@ -48,3 +48,8 @@ The Edge Function verifies the Supabase session with `auth.getUser(token)`, hash
 - Confirmed the account page calls the Edge Function, the database RPC is granted only to `service_role`, and the previous browser-callable `crn_redeem_vip_code(text)` signature is dropped by the schema update.
 - Did not run the SQL against the live Supabase project because no database connection or project-admin access is available in this run.
 - Did not perform live email confirmation, login, code redemption, Android gameplay, or a full Rsbuild production build.
+
+
+## V16 update — redemption rate limiting
+
+The V16 schema adds a server-only attempt counter. The Edge Function validates the Supabase session first, then calls an atomic service-role-only RPC before parsing or hashing the submitted code. Each account is limited to five redemption attempts per 15-minute window; excess requests receive HTTP 429. The counter table has RLS enabled and no browser-role grants. Apply the updated complete SQL file before deploying the updated Edge Function. This is a basic per-account throttle, not a complete abuse-prevention system; add gateway/IP-based throttling and monitoring before public launch.
