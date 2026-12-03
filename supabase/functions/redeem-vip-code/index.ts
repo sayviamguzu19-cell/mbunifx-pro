@@ -49,6 +49,17 @@ Deno.serve(async (request: Request) => {
   const { data: userData, error: authError } = await authClient.auth.getUser(token);
   if (authError || !userData.user) return json({ error: "Session is invalid or expired" }, 401, cors);
 
+  const adminClient = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  // Atomic server-side throttle: five attempts per account per 15-minute window.
+  const { data: allowed, error: throttleError } = await adminClient.rpc("crn_check_vip_attempt", {
+    p_user_id: userData.user.id,
+  });
+  if (throttleError) return json({ error: "Redemption service is temporarily unavailable" }, 503, cors);
+  if (allowed !== true) return json({ error: "Too many attempts. Try again in 15 minutes." }, 429, cors);
+
   let body: { code?: unknown };
   try {
     body = await request.json();
@@ -68,9 +79,6 @@ Deno.serve(async (request: Request) => {
     .map((byte) => byte.toString(16).padStart(2, "0"))
     .join("");
 
-  const adminClient = createClient(supabaseUrl, serviceRoleKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
   const { data, error } = await adminClient.rpc("crn_redeem_vip_code", {
     p_user_id: userData.user.id,
     p_code_hash: codeHash,
