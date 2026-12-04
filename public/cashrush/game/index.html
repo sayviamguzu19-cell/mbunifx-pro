@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#07101c">
-<title>CASHRUSH NITRO V14 — Arcade Racing</title>
+<title>CASHRUSH NITRO V17 — Arcade Racing</title>
 <style>
 :root{--bg:#07101c;--panel:#111e30;--line:#30445e;--gold:#ffd447;--cyan:#4ce7ff;--mint:#60f0bd}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#1b3150,#07101c 65%);color:#f5f8ff;font-family:system-ui,Segoe UI,Arial,sans-serif;min-height:100vh}
@@ -71,7 +71,7 @@ footer{text-align:center;color:#8292a9;font-size:10px;padding:14px}
 <div class="event" id="event" role="status" aria-live="polite">Collect the $1 practice coins on the road!</div>
 <div class="actions" style="margin-top:10px"><button class="secondary" id="pauseBtn">Ⅱ PAUSE</button><button class="secondary" id="restartBtn">↻ RESTART</button><button class="secondary" id="soundBtn">🔇 SOUND OFF</button></div>
 </section>
-<div class="notice">V14: swipe steering is supported on touch screens. Your new practice profile starts with $5.00 SIM USD. Each road coin adds $1.00 SIM USD to the practice-only score wallet. Coin groups appear more slowly; streak bonuses increase score only, not wallet value. The simulated wallet and best score save on this device and can sync to your own Supabase account. They are not real funds, not a deposit, and not withdrawable. No deposits or withdrawals are enabled.</div>
+<div class="notice">V17: swipe steering is supported on touch screens. Press P or Escape to pause; press Enter to resume. Your new practice profile starts with $5.00 SIM USD. Each road coin adds $1.00 SIM USD to the practice-only score wallet. Coin groups appear more slowly; streak bonuses increase score only, not wallet value. The simulated wallet and best score save on this device and can sync to your own Supabase account. They are not real funds, not a deposit, and not withdrawable. No deposits or withdrawals are enabled.</div>
 </aside>
 </div>
 <footer>CASHRUSH NITRO · ARCADE PRACTICE PROTOTYPE</footer>
@@ -239,7 +239,7 @@ canvas.addEventListener('pointerup',e=>{
 });
 canvas.addEventListener('pointercancel',()=>{swipeStart=null});
 
-window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' ','ArrowUp'].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')setKey('left',true);if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')setKey('right',true);if(e.key===' '||e.key==='ArrowUp')setKey('nitro',true);if(e.key.toLowerCase()==='p')pause()});
+window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' ','ArrowUp'].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')setKey('left',true);if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')setKey('right',true);if(e.key===' '||e.key==='ArrowUp')setKey('nitro',true);if(e.key.toLowerCase()==='p'||e.key==='Escape'){if(running)pause()}if(e.key==='Enter'&&running&&paused){paused=false;$('pauseBtn').textContent='Ⅱ PAUSE';$('overlay').classList.add('hide');last=performance.now()}});
 window.addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')setKey('left',false);if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')setKey('right',false);if(e.key===' '||e.key==='ArrowUp')setKey('nitro',false)});
 window.addEventListener('blur',()=>{setKey('left',false);setKey('right',false);setKey('nitro',false)});document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!paused)pause()});
 $('startBtn').onclick=()=>{if(paused){paused=false;$('pauseBtn').textContent='Ⅱ PAUSE';$('overlay').classList.add('hide');last=performance.now()}else start()};
