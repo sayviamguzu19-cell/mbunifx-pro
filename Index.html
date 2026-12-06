@@ -154,10 +154,33 @@
         <div class="text-xs font-extrabold tracking-wide text-white truncate">MFX <span class="text-[#22ff3b]">MBUNIFX</span></div>  
         <div class="text-[10px] font-medium text-[#ffd700] truncate">Trade Smarter... Grow Bigger</div>  
         <div class="text-[9px] font-mono text-slate-400 truncate mt-0.5">www.mbunifx.pro</div>  
-      </div>  
-    </div>  
+      </div>  sb_publishable_OCeeSxbYdAVFCO417FGRww_jhiikjJE
+    </div>  https://declofaqdlqtgbtjyorn.supabase.co
 
-    <div>  
+    <div>  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const SUPABASE_URL = https://declofaqdlqtgbtjyorn.supabase.co
+  const SUPABASE_ANON_KEY = sb_publishable_OCeeSxbYdAVFCO417FGRww_jhiikjJE
+  const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  async function loginWithEmail(email, password) {
+    const { data, error } = await supabaseClient.auth.signInWithPassword({
+      email,
+      password,
+    });
+    if (error) {
+      console.error("Hitilafu ya kuingia:", error.message);
+      return null;
+    }
+    return data.session;
+  }
+
+  supabaseClient.auth.onAuthStateChange((_event, session) => {
+    // Badilisha muonekano wa "Account login setup pending" kulingana na uwepo wa session
+    console.log("Hali ya mtumiaji:", session ? "Ameingia" : "Hajaingia");
+  });
+</script>
+
       <div class="px-2.5 mb-2.5 flex items-center justify-between">  
         <span class="text-[11px] font-semibold uppercase tracking-widest text-slate-500">TRADING WORKSPACE</span>  
       </div>  
