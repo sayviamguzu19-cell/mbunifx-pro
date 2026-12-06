@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#07101c">
-<title>CASHRUSH NITRO V17 — Arcade Racing</title>
+<title>CASHRUSH NITRO V19 — Arcade Racing</title>
 <style>
 :root{--bg:#07101c;--panel:#111e30;--line:#30445e;--gold:#ffd447;--cyan:#4ce7ff;--mint:#60f0bd}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#1b3150,#07101c 65%);color:#f5f8ff;font-family:system-ui,Segoe UI,Arial,sans-serif;min-height:100vh}
@@ -164,7 +164,7 @@ function spawnCoin(){
 function overlap(a,b){return Math.abs(a.x-b.x)<34&&Math.abs(a.y-b.y)<58}
 function releaseControls(){setKey('left',false);setKey('right',false);setKey('nitro',false)}
 function endRace(){
- releaseControls();running=false;cancelAnimationFrame(raf);notifyParentProgress(true); // each collected coin was already added to the simulated wallet
+ releaseControls();autoDrive=false;$('autoBtn').textContent='🤖 AUTO DRIVE: OFF';$('autoBtn').style.borderColor='#3b5572';running=false;cancelAnimationFrame(raf);notifyParentProgress(true); // each collected coin was already added to the simulated wallet
  $('overlayTitle').textContent='RACE OVER';$('overlayText').textContent=`Score ${Math.floor(score)} · ${coins} practice coins collected. SIM wallet: ${Number(wallet).toFixed(2)} SIM USD. Not real money.`;
  $('startBtn').textContent='RACE AGAIN';$('overlay').classList.remove('hide');$('event').textContent='Crash! Tune your steering and try again.';beep(130,.22,'sawtooth');hud();
 }
@@ -216,7 +216,7 @@ function update(dt){
  hud();
 }
 function loop(now){if(!running)return;let dt=Math.min(40,now-last||16);last=now;if(!paused)update(dt);render();if(running)raf=requestAnimationFrame(loop)}
-function start(){traffic=[];pickups=[];coins=0;score=0;combo=0;comboTimer=0;distanceMeters=0;elapsed=0;spawn=0;coinSpawn=0;nitro=100;speed=6;missionDone=false;player.x=lanes[1];player.lane=1;targetLane=1;paused=false;running=true;$('pauseBtn').textContent='Ⅱ PAUSE';$('overlay').classList.add('hide');$('event').textContent='Race in progress — collect coins and avoid traffic.';hud();last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
+function start(){releaseControls();autoDrive=false;$('autoBtn').textContent='🤖 AUTO DRIVE: OFF';$('autoBtn').style.borderColor='#3b5572';traffic=[];pickups=[];coins=0;score=0;combo=0;comboTimer=0;distanceMeters=0;elapsed=0;spawn=0;coinSpawn=0;nitro=100;speed=6;missionDone=false;player.x=lanes[1];player.lane=1;targetLane=1;paused=false;running=true;$('pauseBtn').textContent='Ⅱ PAUSE';$('overlay').classList.add('hide');$('event').textContent='Race in progress — collect coins and avoid traffic.';hud();last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
 function pause(){if(!running)return;paused=!paused;if(paused)releaseControls();$('overlayTitle').textContent=paused?'PAUSED':'RACE RESUMED';$('overlayText').textContent=paused?'Take a breath. Ready to continue?':'Keep racing!';$('startBtn').textContent=paused?'RESUME':'CONTINUE';$('pauseBtn').textContent=paused?'▶ RESUME':'Ⅱ PAUSE';$('overlay').classList.toggle('hide',!paused);if(!paused)last=performance.now()}
 function setKey(k,v){keys[k]=v;if(k==='nitro')$('nitroBtn').classList.toggle('on',v)}
 function bindHold(id,key){let b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);setKey(key,true)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>setKey(key,false)))}
