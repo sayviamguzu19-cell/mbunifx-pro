@@ -1,0 +1,4 @@
+project_id = "declofaqdlqtgbtjyorn"
+
+[functions.redeem-vip-code]
+verify_jwt = true
