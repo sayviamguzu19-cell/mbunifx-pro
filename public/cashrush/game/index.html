@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#07101c">
-<title>CASHRUSH NITRO V19 — Arcade Racing</title>
+<title>CASHRUSH NITRO V22 — Arcade Racing</title>
 <style>
 :root{--bg:#07101c;--panel:#111e30;--line:#30445e;--gold:#ffd447;--cyan:#4ce7ff;--mint:#60f0bd}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#1b3150,#07101c 65%);color:#f5f8ff;font-family:system-ui,Segoe UI,Arial,sans-serif;min-height:100vh}
 .app{width:min(100%,980px);margin:auto;padding:14px}.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px}.logo{font-weight:1000;letter-spacing:1.4px;font-size:22px}.logo span{color:var(--gold)}.tag{font-size:10px;font-weight:900;letter-spacing:1px;background:#173a45;color:#9effe5;padding:7px 10px;border-radius:99px}
 .layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(240px,.8fr);gap:13px}.panel{background:linear-gradient(145deg,#14243a,#0d192a);border:1px solid var(--line);border-radius:18px;padding:13px;box-shadow:0 16px 40px #0005;min-width:0}
 .hud{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin-bottom:10px}.metric{background:#091525;border:1px solid #2b3e57;border-radius:11px;padding:9px;min-width:0}.metric small{display:block;color:#9eb0c7;font-size:9px;font-weight:800;letter-spacing:.6px}.metric b{font-size:18px;white-space:nowrap}
-.track{position:relative;border-radius:14px;overflow:hidden;border:1px solid #51627b;background:#0b1726}.track canvas{display:block;width:100%;height:auto;touch-action:none}
+.track{position:relative;border-radius:14px;overflow:hidden;border:1px solid #51627b;background:#0b1726}.quickPause{position:absolute;z-index:3;top:10px;right:10px;width:auto;min-width:46px;padding:9px 12px;background:#10243add;color:#fff;border:1px solid #8aa2bd;border-radius:10px;backdrop-filter:blur(6px);font-size:12px}.quickPause:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}.track canvas{display:block;width:100%;height:auto;touch-action:none}
 .overlay{position:absolute;inset:0;background:#07111ddd;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:20px;gap:10px}.overlay.hide{display:none}.overlay h1{font-size:clamp(24px,5vw,38px);margin:0}.overlay p{color:#c3d0df;max-width:350px;line-height:1.5;margin:0}
 button{font:inherit;font-weight:900;border:0;border-radius:11px;padding:12px 15px;background:linear-gradient(135deg,#ffda52,#ff9b39);color:#241907;cursor:pointer;touch-action:manipulation}
 button.secondary{background:#20354d;color:#f3f7ff;border:1px solid #3b5572}button:active{transform:scale(.97)}
@@ -37,7 +37,7 @@ footer{text-align:center;color:#8292a9;font-size:10px;padding:14px}
 <div class="metric"><small>BEST</small><b id="best">0</b></div><div class="metric"><small>COIN STREAK</small><b id="combo">x0</b></div>
 </div>
 <div class="track">
-<canvas id="game" width="540" height="760" aria-label="CASHRUSH NITRO racing game"></canvas>
+<canvas id="game" width="540" height="760" aria-label="CASHRUSH NITRO racing game"></canvas><button class="quickPause" id="quickPause" type="button" aria-label="Pause race" aria-pressed="false">Ⅱ PAUSE</button>
 <div class="overlay" id="overlay"><h1 id="overlayTitle">READY TO RACE?</h1><p id="overlayText">Dodge traffic, collect gold coins and use nitro to speed down the highway.</p><button id="startBtn">START RACE</button></div>
 </div>
 <div class="controls">
@@ -71,7 +71,7 @@ footer{text-align:center;color:#8292a9;font-size:10px;padding:14px}
 <div class="event" id="event" role="status" aria-live="polite">Collect the $1 practice coins on the road!</div>
 <div class="actions" style="margin-top:10px"><button class="secondary" id="pauseBtn">Ⅱ PAUSE</button><button class="secondary" id="restartBtn">↻ RESTART</button><button class="secondary" id="soundBtn">🔇 SOUND OFF</button></div>
 </section>
-<div class="notice">V17: swipe steering is supported on touch screens. Press P or Escape to pause; press Enter to resume. Your new practice profile starts with $5.00 SIM USD. Each road coin adds $1.00 SIM USD to the practice-only score wallet. Coin groups appear more slowly; streak bonuses increase score only, not wallet value. The simulated wallet and best score save on this device and can sync to your own Supabase account. They are not real funds, not a deposit, and not withdrawable. No deposits or withdrawals are enabled.</div>
+<div class="notice">V22: swipe steering is supported on touch screens. Use the PAUSE control at the top of the road or in the mission panel. Press P or Escape to pause; press Enter to resume. Your new practice profile starts with $5.00 SIM USD. Each road coin adds $1.00 SIM USD to the practice-only score wallet. Coin groups appear more slowly; streak bonuses increase score only, not wallet value. The simulated wallet and best score save on this device and can sync to your own Supabase account. They are not real funds, not a deposit, and not withdrawable. No deposits or withdrawals are enabled.</div>
 </aside>
 </div>
 <footer>CASHRUSH NITRO · ARCADE PRACTICE PROTOTYPE</footer>
@@ -216,8 +216,8 @@ function update(dt){
  hud();
 }
 function loop(now){if(!running)return;let dt=Math.min(40,now-last||16);last=now;if(!paused)update(dt);render();if(running)raf=requestAnimationFrame(loop)}
-function start(){releaseControls();autoDrive=false;$('autoBtn').textContent='🤖 AUTO DRIVE: OFF';$('autoBtn').style.borderColor='#3b5572';traffic=[];pickups=[];coins=0;score=0;combo=0;comboTimer=0;distanceMeters=0;elapsed=0;spawn=0;coinSpawn=0;nitro=100;speed=6;missionDone=false;player.x=lanes[1];player.lane=1;targetLane=1;paused=false;running=true;$('pauseBtn').textContent='Ⅱ PAUSE';$('overlay').classList.add('hide');$('event').textContent='Race in progress — collect coins and avoid traffic.';hud();last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
-function pause(){if(!running)return;paused=!paused;if(paused)releaseControls();$('overlayTitle').textContent=paused?'PAUSED':'RACE RESUMED';$('overlayText').textContent=paused?'Take a breath. Ready to continue?':'Keep racing!';$('startBtn').textContent=paused?'RESUME':'CONTINUE';$('pauseBtn').textContent=paused?'▶ RESUME':'Ⅱ PAUSE';$('overlay').classList.toggle('hide',!paused);if(!paused)last=performance.now()}
+function start(){releaseControls();autoDrive=false;$('autoBtn').textContent='🤖 AUTO DRIVE: OFF';$('autoBtn').style.borderColor='#3b5572';traffic=[];pickups=[];coins=0;score=0;combo=0;comboTimer=0;distanceMeters=0;elapsed=0;spawn=0;coinSpawn=0;nitro=100;speed=6;missionDone=false;player.x=lanes[1];player.lane=1;targetLane=1;paused=false;running=true;$('pauseBtn').textContent='Ⅱ PAUSE';$('quickPause').textContent='Ⅱ PAUSE';$('quickPause').setAttribute('aria-label','Pause race');$('quickPause').setAttribute('aria-pressed','false');$('overlay').classList.add('hide');$('event').textContent='Race in progress — collect coins and avoid traffic.';hud();last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
+function pause(){if(!running)return;paused=!paused;if(paused)releaseControls();$('overlayTitle').textContent=paused?'PAUSED':'RACE RESUMED';$('overlayText').textContent=paused?'Take a breath. Ready to continue?':'Keep racing!';$('startBtn').textContent=paused?'RESUME':'CONTINUE';$('pauseBtn').textContent=paused?'▶ RESUME':'Ⅱ PAUSE';$('quickPause').textContent=paused?'▶ RESUME':'Ⅱ PAUSE';$('quickPause').setAttribute('aria-label',paused?'Resume race':'Pause race');$('quickPause').setAttribute('aria-pressed',String(paused));$('overlay').classList.toggle('hide',!paused);if(!paused)last=performance.now()}
 function setKey(k,v){keys[k]=v;if(k==='nitro')$('nitroBtn').classList.toggle('on',v)}
 function bindHold(id,key){let b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);setKey(key,true)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>setKey(key,false)))}
 bindHold('leftBtn','left');bindHold('rightBtn','right');bindHold('nitroBtn','nitro');
@@ -244,7 +244,7 @@ window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' ','ArrowUp'
 window.addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')setKey('left',false);if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')setKey('right',false);if(e.key===' '||e.key==='ArrowUp')setKey('nitro',false)});
 window.addEventListener('blur',()=>{setKey('left',false);setKey('right',false);setKey('nitro',false)});document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!paused)pause()});
 $('startBtn').onclick=()=>{if(paused){paused=false;$('pauseBtn').textContent='Ⅱ PAUSE';$('overlay').classList.add('hide');last=performance.now()}else start()};
-$('restartBtn').onclick=start;$('pauseBtn').onclick=pause;
+$('restartBtn').onclick=start;$('pauseBtn').onclick=pause;$('quickPause').onclick=pause;
 $('autoBtn').onclick=()=>{autoDrive=!autoDrive;$('autoBtn').textContent=autoDrive?'🤖 AUTO DRIVE: ON · TAP TO STOP':'🤖 AUTO DRIVE: OFF';$('autoBtn').style.borderColor=autoDrive?'#60f0bd':'#3b5572';$('event').textContent=autoDrive?'Auto drive is steering toward coins and avoiding traffic.':'Manual steering restored.'};
 document.querySelectorAll('.carpick').forEach(btn=>{btn.classList.toggle('active',+btn.dataset.car===carIndex);btn.onclick=()=>{document.querySelectorAll('.carpick').forEach(x=>x.classList.remove('active'));btn.classList.add('active');carIndex=+btn.dataset.car;player.color=cars[carIndex].color;saveDemoNumber('crn_v10_selected_car',carIndex);$('event').textContent=cars[carIndex].name+' selected. Ready to race.';render();notifyParentProgress(true)}});
 $('soundBtn').textContent='🔇 SOUND OFF';$('soundBtn').onclick=()=>{sound=!sound;$('soundBtn').textContent=sound?'🔊 SOUND ON':'🔇 SOUND OFF';if(sound)beep(660,.06)};
