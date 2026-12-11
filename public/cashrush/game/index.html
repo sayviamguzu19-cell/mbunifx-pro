@@ -46,7 +46,7 @@ footer{text-align:center;color:#8292a9;font-size:10px;padding:14px}
 <button class="secondary" id="rightBtn" aria-label="Steer right">RIGHT ▶</button>
 </div>
 <button class="secondary" id="autoBtn" style="width:100%;margin-top:8px">🤖 AUTO DRIVE: OFF</button>
-<p class="small">AUTO DRIVE chooses safer lanes and follows nearby coins. It keeps running until you tap it again to stop. Tap PAUSE on mobile, or press P. Hold the controls or swipe left/right on the road to steer. A close pass without a crash earns +75 practice score; it never changes the SIM USD wallet.</p>
+<p class="small">AUTO DRIVE chooses safer lanes and follows nearby coins. Manual LEFT/RIGHT controls or keyboard steering automatically turn Auto Drive off. Tap PAUSE on mobile, or press P. Hold the controls or swipe left/right on the road to steer. A close pass without a crash earns +75 practice score; it never changes the SIM USD wallet.</p>
 </main>
 <aside class="panel side">
 <section class="wallet">
@@ -219,7 +219,12 @@ function loop(now){if(!running)return;let dt=Math.min(40,now-last||16);last=now;
 function start(){releaseControls();autoDrive=false;$('autoBtn').textContent='🤖 AUTO DRIVE: OFF';$('autoBtn').style.borderColor='#3b5572';traffic=[];pickups=[];coins=0;score=0;combo=0;comboTimer=0;distanceMeters=0;elapsed=0;spawn=0;coinSpawn=0;nitro=100;speed=6;missionDone=false;player.x=lanes[1];player.lane=1;targetLane=1;paused=false;running=true;$('pauseBtn').textContent='Ⅱ PAUSE';$('quickPause').textContent='Ⅱ PAUSE';$('quickPause').setAttribute('aria-label','Pause race');$('quickPause').setAttribute('aria-pressed','false');$('overlay').classList.add('hide');$('event').textContent='Race in progress — collect coins and avoid traffic.';hud();last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
 function pause(){if(!running)return;paused=!paused;if(paused)releaseControls();$('overlayTitle').textContent=paused?'PAUSED':'RACE RESUMED';$('overlayText').textContent=paused?'Take a breath. Ready to continue?':'Keep racing!';$('startBtn').textContent=paused?'RESUME':'CONTINUE';$('pauseBtn').textContent=paused?'▶ RESUME':'Ⅱ PAUSE';$('quickPause').textContent=paused?'▶ RESUME':'Ⅱ PAUSE';$('quickPause').setAttribute('aria-label',paused?'Resume race':'Pause race');$('quickPause').setAttribute('aria-pressed',String(paused));$('overlay').classList.toggle('hide',!paused);if(!paused)last=performance.now()}
 function setKey(k,v){keys[k]=v;if(k==='nitro')$('nitroBtn').classList.toggle('on',v)}
-function bindHold(id,key){let b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);setKey(key,true)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>setKey(key,false)))}
+function disableAutoDriveForManualInput(){
+ if(!autoDrive)return;
+ autoDrive=false;$('autoBtn').textContent='🤖 AUTO DRIVE: OFF';$('autoBtn').style.borderColor='#3b5572';
+ $('event').textContent='Manual steering restored. Auto Drive switched off.';
+}
+function bindHold(id,key){let b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();if(key==='left'||key==='right')disableAutoDriveForManualInput();b.setPointerCapture?.(e.pointerId);setKey(key,true)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>setKey(key,false)))}
 bindHold('leftBtn','left');bindHold('rightBtn','right');bindHold('nitroBtn','nitro');
 let swipeStart=null;
 canvas.addEventListener('pointerdown',e=>{
@@ -240,7 +245,7 @@ canvas.addEventListener('pointerup',e=>{
 });
 canvas.addEventListener('pointercancel',()=>{swipeStart=null});
 
-window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' ','ArrowUp'].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')setKey('left',true);if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')setKey('right',true);if(e.key===' '||e.key==='ArrowUp')setKey('nitro',true);if((e.key.toLowerCase()==='p'||e.key==='Escape')&&!e.repeat){if(running)pause()}if(e.key==='Enter'&&!e.repeat&&running&&paused){paused=false;$('pauseBtn').textContent='Ⅱ PAUSE';$('overlay').classList.add('hide');last=performance.now()}});
+window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' ','ArrowUp'].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a'){disableAutoDriveForManualInput();setKey('left',true)}if(e.key==='ArrowRight'||e.key.toLowerCase()==='d'){disableAutoDriveForManualInput();setKey('right',true)}if(e.key===' '||e.key==='ArrowUp')setKey('nitro',true);if((e.key.toLowerCase()==='p'||e.key==='Escape')&&!e.repeat){if(running)pause()}if(e.key==='Enter'&&!e.repeat&&running&&paused){paused=false;$('pauseBtn').textContent='Ⅱ PAUSE';$('overlay').classList.add('hide');last=performance.now()}});
 window.addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')setKey('left',false);if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')setKey('right',false);if(e.key===' '||e.key==='ArrowUp')setKey('nitro',false)});
 window.addEventListener('blur',()=>{setKey('left',false);setKey('right',false);setKey('nitro',false)});document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!paused)pause()});
 $('startBtn').onclick=()=>{if(paused){paused=false;$('pauseBtn').textContent='Ⅱ PAUSE';$('overlay').classList.add('hide');last=performance.now()}else start()};
