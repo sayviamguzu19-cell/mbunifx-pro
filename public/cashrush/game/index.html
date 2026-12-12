@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#07101c">
-<title>CASHRUSH NITRO V22 — Arcade Racing</title>
+<title>CASHRUSH NITRO V25 — Arcade Racing</title>
 <style>
 :root{--bg:#07101c;--panel:#111e30;--line:#30445e;--gold:#ffd447;--cyan:#4ce7ff;--mint:#60f0bd}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#1b3150,#07101c 65%);color:#f5f8ff;font-family:system-ui,Segoe UI,Arial,sans-serif;min-height:100vh}
@@ -217,7 +217,9 @@ function update(dt){
 }
 function loop(now){if(!running)return;let dt=Math.min(40,now-last||16);last=now;if(!paused)update(dt);render();if(running)raf=requestAnimationFrame(loop)}
 function start(){releaseControls();autoDrive=false;$('autoBtn').textContent='🤖 AUTO DRIVE: OFF';$('autoBtn').style.borderColor='#3b5572';traffic=[];pickups=[];coins=0;score=0;combo=0;comboTimer=0;distanceMeters=0;elapsed=0;spawn=0;coinSpawn=0;nitro=100;speed=6;missionDone=false;player.x=lanes[1];player.lane=1;targetLane=1;paused=false;running=true;$('pauseBtn').textContent='Ⅱ PAUSE';$('quickPause').textContent='Ⅱ PAUSE';$('quickPause').setAttribute('aria-label','Pause race');$('quickPause').setAttribute('aria-pressed','false');$('overlay').classList.add('hide');$('event').textContent='Race in progress — collect coins and avoid traffic.';hud();last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
-function pause(){if(!running)return;paused=!paused;if(paused)releaseControls();$('overlayTitle').textContent=paused?'PAUSED':'RACE RESUMED';$('overlayText').textContent=paused?'Take a breath. Ready to continue?':'Keep racing!';$('startBtn').textContent=paused?'RESUME':'CONTINUE';$('pauseBtn').textContent=paused?'▶ RESUME':'Ⅱ PAUSE';$('quickPause').textContent=paused?'▶ RESUME':'Ⅱ PAUSE';$('quickPause').setAttribute('aria-label',paused?'Resume race':'Pause race');$('quickPause').setAttribute('aria-pressed',String(paused));$('overlay').classList.toggle('hide',!paused);if(!paused)last=performance.now()}
+function syncPauseUI(){const label=paused?'▶ RESUME':'Ⅱ PAUSE';$('pauseBtn').textContent=label;$('quickPause').textContent=label;$('quickPause').setAttribute('aria-label',paused?'Resume race':'Pause race');$('quickPause').setAttribute('aria-pressed',String(paused));$('overlay').classList.toggle('hide',!paused)}
+function resumeRace(){if(!running||!paused)return;paused=false;releaseControls();$('overlayTitle').textContent='RACE RESUMED';$('overlayText').textContent='Keep racing!';$('startBtn').textContent='CONTINUE';syncPauseUI();last=performance.now()}
+function pause(){if(!running)return;paused=!paused;if(paused){releaseControls();$('overlayTitle').textContent='PAUSED';$('overlayText').textContent='Take a breath. Ready to continue?';$('startBtn').textContent='RESUME'}else{$('overlayTitle').textContent='RACE RESUMED';$('overlayText').textContent='Keep racing!';$('startBtn').textContent='CONTINUE';last=performance.now()}syncPauseUI()}
 function setKey(k,v){keys[k]=v;if(k==='nitro')$('nitroBtn').classList.toggle('on',v)}
 function disableAutoDriveForManualInput(){
  if(!autoDrive)return;
@@ -245,10 +247,10 @@ canvas.addEventListener('pointerup',e=>{
 });
 canvas.addEventListener('pointercancel',()=>{swipeStart=null});
 
-window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' ','ArrowUp'].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a'){disableAutoDriveForManualInput();setKey('left',true)}if(e.key==='ArrowRight'||e.key.toLowerCase()==='d'){disableAutoDriveForManualInput();setKey('right',true)}if(e.key===' '||e.key==='ArrowUp')setKey('nitro',true);if((e.key.toLowerCase()==='p'||e.key==='Escape')&&!e.repeat){if(running)pause()}if(e.key==='Enter'&&!e.repeat&&running&&paused){paused=false;$('pauseBtn').textContent='Ⅱ PAUSE';$('overlay').classList.add('hide');last=performance.now()}});
+window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' ','ArrowUp'].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a'){disableAutoDriveForManualInput();setKey('left',true)}if(e.key==='ArrowRight'||e.key.toLowerCase()==='d'){disableAutoDriveForManualInput();setKey('right',true)}if(e.key===' '||e.key==='ArrowUp')setKey('nitro',true);if((e.key.toLowerCase()==='p'||e.key==='Escape')&&!e.repeat){if(running)pause()}if(e.key==='Enter'&&!e.repeat&&running&&paused)resumeRace()});
 window.addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')setKey('left',false);if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')setKey('right',false);if(e.key===' '||e.key==='ArrowUp')setKey('nitro',false)});
 window.addEventListener('blur',()=>{setKey('left',false);setKey('right',false);setKey('nitro',false)});document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!paused)pause()});
-$('startBtn').onclick=()=>{if(paused){paused=false;$('pauseBtn').textContent='Ⅱ PAUSE';$('overlay').classList.add('hide');last=performance.now()}else start()};
+$('startBtn').onclick=()=>{if(paused)resumeRace();else start()};
 $('restartBtn').onclick=start;$('pauseBtn').onclick=pause;$('quickPause').onclick=pause;
 $('autoBtn').onclick=()=>{autoDrive=!autoDrive;$('autoBtn').textContent=autoDrive?'🤖 AUTO DRIVE: ON · TAP TO STOP':'🤖 AUTO DRIVE: OFF';$('autoBtn').style.borderColor=autoDrive?'#60f0bd':'#3b5572';$('event').textContent=autoDrive?'Auto drive is steering toward coins and avoiding traffic.':'Manual steering restored.'};
 document.querySelectorAll('.carpick').forEach(btn=>{btn.classList.toggle('active',+btn.dataset.car===carIndex);btn.onclick=()=>{document.querySelectorAll('.carpick').forEach(x=>x.classList.remove('active'));btn.classList.add('active');carIndex=+btn.dataset.car;player.color=cars[carIndex].color;saveDemoNumber('crn_v10_selected_car',carIndex);$('event').textContent=cars[carIndex].name+' selected. Ready to race.';render();notifyParentProgress(true)}});
