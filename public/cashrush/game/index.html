@@ -84,10 +84,14 @@ const W=540,H=760, road={x:82,w:376}, lanes=[145,270,395];
 function readDemoNumber(key,fallback){try{const raw=localStorage.getItem(key);if(raw===null||raw.trim()==='')return fallback;const n=Number(raw);return Number.isFinite(n)&&n>=0?n:fallback}catch(e){return fallback}}
 let restoringCloud=false,lastParentProgressAt=0;
 function currentProgress(){return {best_score:Math.max(0,Math.floor(best||0)),total_practice_coins:Math.max(0,Math.floor(totalCollected||0)),demo_wallet:Math.max(0,Number(wallet)||0),selected_car:(cars[carIndex]||cars[0]).name}}
+function postToSameOriginParent(message){
+ if(window.parent===window||location.origin==='null')return false;
+ try{window.parent.postMessage(message,location.origin);return true}catch(e){return false}
+}
 function notifyParentProgress(force=false){
- if(window.parent===window)return;
+ if(window.parent===window||location.origin==='null')return;
  const now=Date.now();if(!force&&now-lastParentProgressAt<1000)return;lastParentProgressAt=now;
- try{const targetOrigin=location.origin==='null'?'*':location.origin;window.parent.postMessage({type:'CRN_PROGRESS',progress:currentProgress()},targetOrigin)}catch(e){}
+ postToSameOriginParent({type:'CRN_PROGRESS',progress:currentProgress()});
 }
 function saveDemoNumber(key,value){
  try{localStorage.setItem(key,String(value))}catch(e){/* private browsing may block local storage */}
@@ -271,12 +275,12 @@ window.addEventListener('message',e=>{
    restoringCloud=false;
    document.querySelectorAll('.carpick').forEach(b=>b.classList.toggle('active',+b.dataset.car===carIndex));
    hud();render();notifyParentProgress(true);
-   try{const targetOrigin=location.origin==='null'?'*':location.origin;window.parent.postMessage({type:'CRN_PROGRESS_RESTORED'},targetOrigin)}catch(e){}
+   postToSameOriginParent({type:'CRN_PROGRESS_RESTORED'});
  }
 });
 hud();render();
-if(window.parent!==window){try{const targetOrigin=location.origin==='null'?'*':location.origin;window.parent.postMessage({type:'CRN_PROGRESS_REQUEST'},targetOrigin)}catch(e){}}
-function notifyParentHeight(){if(window.parent===window)return;const height=Math.max(document.documentElement.scrollHeight,document.body.scrollHeight);try{const targetOrigin=location.origin==='null'?'*':location.origin;window.parent.postMessage({type:'CRN_HEIGHT',height},targetOrigin)}catch(e){}}
+if(window.parent!==window&&location.origin!=='null')postToSameOriginParent({type:'CRN_PROGRESS_REQUEST'});
+function notifyParentHeight(){if(window.parent===window||location.origin==='null')return;const height=Math.max(document.documentElement.scrollHeight,document.body.scrollHeight);postToSameOriginParent({type:'CRN_HEIGHT',height});
 if('ResizeObserver' in window){new ResizeObserver(()=>requestAnimationFrame(notifyParentHeight)).observe(document.body)}
 window.addEventListener('load',notifyParentHeight);window.addEventListener('resize',notifyParentHeight);setTimeout(notifyParentHeight,250);setTimeout(notifyParentHeight,900);
 })();
