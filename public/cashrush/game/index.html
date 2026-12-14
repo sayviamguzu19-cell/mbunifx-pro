@@ -283,6 +283,7 @@ if(window.parent!==window&&location.origin!=='null')postToSameOriginParent({type
 function notifyParentHeight(){if(window.parent===window||location.origin==='null')return;const height=Math.max(document.documentElement.scrollHeight,document.body.scrollHeight);postToSameOriginParent({type:'CRN_HEIGHT',height});
 if('ResizeObserver' in window){new ResizeObserver(()=>requestAnimationFrame(notifyParentHeight)).observe(document.body)}
 window.addEventListener('load',notifyParentHeight);window.addEventListener('resize',notifyParentHeight);setTimeout(notifyParentHeight,250);setTimeout(notifyParentHeight,900);
+}
 })();
 </script>
 </body></html>
