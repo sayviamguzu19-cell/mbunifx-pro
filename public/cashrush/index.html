@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07101c">
+<title>CASHRUSH NITRO V15 — Arcade Racing + SIM USD Practice Wallet</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 0,#203654,#07101c 65%);color:#f5f8ff;font-family:system-ui,Arial,sans-serif}
+.wrap{width:min(980px,94%);margin:auto;padding:16px 0 35px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:15px}
+.logo{font-weight:1000;font-size:23px}.logo span{color:#ffd447}
+.pill{font-size:10px;font-weight:900;background:#173a45;color:#9effe5;padding:8px 11px;border-radius:99px}
+.card{background:linear-gradient(145deg,#172941,#0d192a);border:1px solid #344b68;border-radius:18px;padding:clamp(15px,4vw,26px);margin-bottom:14px}
+h1{font-size:clamp(25px,5vw,38px);margin:0;text-align:center}h2{font-size:18px;margin:0 0 10px}
+p{color:#b8c8d8;line-height:1.55}.sub{text-align:center;color:#8fffe0;font-weight:900;letter-spacing:2px;font-size:11px}
+.grid{display:grid;grid-template-columns:1.1fr .9fr;gap:13px;margin-top:20px}
+.box{background:#091626;border:1px solid #30445d;border-radius:15px;padding:16px;min-width:0}
+.status{display:inline-block;border:1px solid #76633a;background:#352c19;color:#ffe3a0;border-radius:99px;padding:6px 9px;font-size:10px;font-weight:900}
+.status.good{border-color:#2c7965;background:#12372f;color:#a4ffe1}
+label{display:block;font-size:12px;font-weight:800;margin:12px 0 6px}
+input{width:100%;padding:13px;border-radius:12px;border:1px solid #344b68;background:#071321;color:white;font:inherit}
+button{width:100%;border:0;border-radius:12px;padding:13px;font-weight:900;background:linear-gradient(135deg,#ffdc5c,#ff9f3c);color:#241907;margin-top:9px;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+.secondary{background:#20354d;color:#eaf4ff;border:1px solid #3b5572}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.small{font-size:11px;color:#aebed0;line-height:1.5}
+.note{font-size:11px;background:#211d12;border:1px solid #5c5030;color:#e8dcae;padding:11px;border-radius:11px;line-height:1.5;margin-top:13px}
+.msg{font-size:12px;line-height:1.5;min-height:20px;color:#9effe5;margin-top:10px;overflow-wrap:anywhere}
+details{background:#0a1728;border:1px solid #2d4058;border-radius:12px;padding:12px;margin-top:12px}
+summary{font-size:12px;font-weight:900;color:#ffe49a;cursor:pointer}
+#authArea,#signedArea{display:none}
+#gameArea{display:none}
+#gameArea iframe{display:block;width:100%;height:900px;min-height:760px;border:0;border-radius:14px;background:#07101c;transition:height .15s ease}
+.price{font-size:32px;color:#ffd447;font-weight:1000;margin:8px 0}
+.vipline{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px;background:#0a1728;border:1px solid #2d4058;border-radius:11px}
+.code-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}.code-entry button{width:auto;white-space:nowrap;margin:0}.code-entry input{min-width:0}
+@media(max-width:680px){.code-entry{grid-template-columns:1fr}.code-entry button{width:100%}}
+@media(max-width:680px){.grid{grid-template-columns:1fr}header{align-items:flex-start}#gameArea iframe{height:980px}.row{flex-direction:column}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+</head>
+<body>
+<main class="wrap">
+<header><div class="logo">CASHRUSH <span>NITRO</span></div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><a href="../" class="small" style="color:#8fffe0;text-decoration:none;font-weight:800">← MBUNIFX.PRO</a><div class="pill">PLAYER CLUB · ARCADE</div></div></header>
+<section class="card">
+<h1>WELCOME TO THE NITRO CLUB</h1>
+<div class="sub">ACCOUNT SYNC + VIP STATUS + RACING</div>
+<p style="text-align:center">Sign in to keep your player progress with the same account. Then enter the arcade highway and collect slow-moving $1 practice coins.</p>
+<div class="grid">
+<div class="box">
+<h2>👤 PLAYER ACCOUNT <span id="accountStatus" class="status">NOT CONNECTED</span></h2>
+<p class="small">Connect the Supabase project you control. No project is preselected here; enter its Project URL and publishable key below. Never use a service_role key in this browser. Email/password is sent directly to Supabase Auth; this page does not save or log your password.</p>
+<details id="configDetails" open>
+<summary>STEP 1 · CONNECT SUPABASE PROJECT</summary>
+<label for="projectUrl">SUPABASE PROJECT URL</label>
+<input id="projectUrl" type="url" placeholder="https://your-project.supabase.co" autocomplete="url">
+<label for="publicKey">PUBLISHABLE / ANON KEY</label>
+<input id="publicKey" type="text" placeholder="Paste the public client key" autocomplete="off" autocapitalize="off" spellcheck="false">
+<button id="connectBtn">CONNECT PROJECT</button>
+<p class="small">Only the public publishable/anon key belongs here. Never paste a service_role key, database password, or secret key.</p>
+</details>
+<div id="authArea">
+<label for="email">EMAIL ADDRESS</label>
+<input id="email" type="email" placeholder="you@example.com" autocomplete="email">
+<label for="password">PASSWORD</label>
+<input id="password" type="password" placeholder="Enter your password" autocomplete="current-password">
+<div class="row">
+<button id="signupBtn">CREATE ACCOUNT</button>
+<button id="loginBtn" class="secondary">LOG IN</button>
+</div>
+<button id="googleBtn" class="secondary">CONTINUE WITH GOOGLE</button>
+<button id="resetBtn" class="secondary">EMAIL ME A PASSWORD RESET</button>
+<div id="newPasswordArea" style="display:none">
+<label for="newPassword">NEW PASSWORD</label>
+<input id="newPassword" type="password" placeholder="Choose a new password" autocomplete="new-password">
+<button id="updatePasswordBtn">SAVE NEW PASSWORD</button>
+</div>
+<p class="small">Passwords are sent directly to Supabase Auth and are never written to localStorage or the game database.</p>
+</div>
+<div id="signedArea">
+<div class="vipline"><span class="small">SIGNED IN AS</span><b id="signedEmail" style="overflow-wrap:anywhere"></b></div>
+<div class="vipline"><span class="small">CLOUD SAVE</span><b id="syncStatus">Waiting for progress</b></div>
+<button id="syncBtn" class="secondary">SYNC PROGRESS NOW</button>
+<button id="logoutBtn" class="secondary">LOG OUT</button>
+</div>
+<div id="accountMsg" class="msg" role="status" aria-live="polite"></div>
+</div>
+<div class="box">
+<h2>🔐 VIP ACCESS <span id="vipStatus" class="status">NOT VERIFIED</span></h2>
+<div class="price">$5.00 <span style="font-size:12px;color:#b8c8d8">proposed starting deposit · inactive</span></div>
+<p class="small">This is the planned first-deposit amount only. It is not the practice wallet balance. No payment provider or checkout is connected, so no deposit can be made from this prototype.</p>
+<div class="vipline"><span class="small">DEPOSIT STATUS</span><b id="depositStatus">NOT AVAILABLE</b></div>
+<div class="vipline"><span class="small">PAYMENT PROVIDER</span><b>NOT CONNECTED</b></div>
+<div class="vipline"><span class="small">VIP ACCESS</span><b id="vipValue">Separate setup · inactive</b></div>
+<div id="vipRedeemArea" style="display:none;margin-top:12px">
+<label for="vipCode">ONE-TIME VIP ACCESS CODE</label>
+<div class="code-entry"><input id="vipCode" type="password" placeholder="Enter your access code" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="redeemVipBtn" type="button">REDEEM CODE</button></div>
+<p class="small">Only use a code issued by the project owner. Codes are single-use and are sent to the secure database function; this page does not save them.</p>
+</div>
+<button id="depositBtn" type="button" disabled>DEPOSIT $5.00 · NOT AVAILABLE</button>
+<div class="note">Do not send money yet. Deposits/withdrawals require a verified provider, server-created checkout, signed webhook verification, an idempotent server-side ledger, fraud controls, refunds/disputes handling, a funded rewards model and Kenyan legal/compliance review. No real-money wallet or payout is active.</div>
+</div>
+</div>
+<div class="note">PRACTICE WALLET NOTICE: New local profiles start with $5.00 SIM USD, and each collected coin adds $1.00 SIM USD. This simulated balance is separate from the proposed $5.00 starting deposit above. It is not cash, a deposit, earnings or withdrawable funds. Cloud sync stores game progress only; it is not a financial account.</div>
+</section>
+<section class="card center">
+<h2>🏎️ CASHRUSH NITRO ARCADE</h2>
+<p class="small">Manual steering, touch swipe or optional Auto Drive · nitro boost · traffic avoidance · three cars · practice coins</p>
+<button id="play">ENTER PRACTICE GAME</button>
+</section>
+<section id="gameArea" class="card">
+<iframe id="gameFrame" title="CASHRUSH NITRO arcade racing game" src="./game/index.html" loading="lazy" allow="fullscreen"></iframe>
+<p id="gameLoadNote" class="small">The practice game loads inside this page. If it does not appear, refresh once the page is hosted on HTTPS.</p>
+</section>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const frame=$('gameFrame');
+let client=null,currentUser=null,pendingRestore=null,latestProgress=null,syncTimer=null,saving=false,saveRequested=false,lastHandledUser='',accountHydrating=false;
+const DEFAULT_SUPABASE_URL='';
+const DEFAULT_SUPABASE_PUBLIC_KEY='';
+const isSecureOrigin=()=>location.protocol==='https:'||(location.protocol==='http:'&&['localhost','127.0.0.1'].includes(location.hostname));
+const safeStore=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const safeRead=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
+function message(t){$('accountMsg').textContent=t||''}
+function setConnected(ok){
+ $('accountStatus').textContent=ok?'PROJECT CONNECTED':'NOT CONNECTED';
+ $('accountStatus').classList.toggle('good',ok);
+ $('authArea').style.display=ok?'block':'none';
+ $('configDetails').open=!ok;
+}
+function sendRestore(p){
+ pendingRestore=p;
+ try{const targetOrigin=location.origin==='null'?'*':location.origin;frame.contentWindow.postMessage({type:'CRN_RESTORE_PROGRESS',progress:p},targetOrigin)}catch(e){}
+}
+function sendProgressRequest(){
+ try{const targetOrigin=location.origin==='null'?'*':location.origin;frame.contentWindow.postMessage({type:'CRN_PROGRESS_REQUEST'},targetOrigin)}catch(e){}
+}
+async function loadVip(){
+ if(!client||!currentUser)return;
+ const userId=currentUser.id;
+ const {data,error}=await client.from('vip_entitlements').select('status,expires_at').eq('user_id',userId).maybeSingle();
+ if(currentUser?.id!==userId)return;
+ if(error){$('vipStatus').textContent='NOT CHECKED';$('vipValue').textContent='Apply the V15 SQL update';return}
+ const expired=Boolean(data?.expires_at&&new Date(data.expires_at).getTime()<=Date.now());
+ const status=expired?'expired':(data?.status||'inactive');
+ $('vipStatus').textContent=status.toUpperCase();
+ $('vipStatus').classList.toggle('good',status==='active');
+ $('vipValue').textContent=status==='active'?(data.expires_at?'ACTIVE · UNTIL '+new Date(data.expires_at).toLocaleDateString():'ACTIVE'):status==='expired'?'EXPIRED':status==='revoked'?'REVOKED':'INACTIVE';
+}
+async function loadProgress(){
+ if(!client||!currentUser)return;
+ const userId=currentUser.id;
+ if(!latestProgress){sendProgressRequest();await new Promise(resolve=>setTimeout(resolve,350))}
+ if(!client||currentUser?.id!==userId)return;
+ $('syncStatus').textContent='Loading…';
+ let {data,error}=await client.from('player_progress').select('best_score,total_practice_coins,demo_wallet,selected_car').eq('user_id',userId).maybeSingle();
+ if(error){$('syncStatus').textContent='Setup needed';message('Could not load progress: '+error.message);return}
+ if(!data){
+   const created=await client.from('player_progress').insert({user_id:userId}).select('best_score,total_practice_coins,demo_wallet,selected_car').single();
+   data=created.data;error=created.error;
+ }
+ if(currentUser?.id!==userId)return;
+ if(error||!data){$('syncStatus').textContent='Save unavailable';message('Progress table is not ready. Run the supplied SQL schema in Supabase.');return}
+ const priorUser=safeRead('crn_last_user_id');
+ const local=latestProgress;
+ // Only merge local practice progress on first account link or back into the same account.
+ if(local&&(!priorUser||priorUser===userId)){
+   data={
+     ...data,
+     best_score:Math.max(Number(data.best_score)||0,Number(local.best_score)||0),
+     total_practice_coins:Math.max(Number(data.total_practice_coins)||0,Number(local.total_practice_coins)||0),
+     demo_wallet:Math.max(Number(data.demo_wallet)||0,Number(local.demo_wallet)||0)
+   };
+   const saved=await client.from('player_progress').upsert({user_id:userId,...data},{onConflict:'user_id'});
+   if(currentUser?.id!==userId)return;
+   if(saved.error){message('Cloud merge note: '+saved.error.message)}
+ }
+ safeStore('crn_last_user_id',userId);
+ const progress={
+   best_score:Number(data.best_score)||0,
+   total_practice_coins:Number(data.total_practice_coins)||0,
+   demo_wallet:Number(data.demo_wallet)||0,
+   selected_car:data.selected_car||'RAPTOR'
+ };
+ latestProgress=progress;
+ sendRestore(progress);
+ $('syncStatus').textContent='Applying this account’s saved progress…';
+ message('Account recognised. Loading this account’s saved practice progress.');
+}
+function queueSave(){
+ if(!client||!currentUser||accountHydrating||!latestProgress)return;
+ clearTimeout(syncTimer);
+ $('syncStatus').textContent='Changes waiting to sync…';
+ syncTimer=setTimeout(saveProgress,1400);
+}
+async function saveProgress(){
+ if(!client||!currentUser||accountHydrating||!latestProgress)return;
+ if(saving){saveRequested=true;return}
+ saving=true;
+ try{
+   let failed=false;
+   do{
+     saveRequested=false;
+     const userId=currentUser?.id,p=latestProgress;
+     if(!client||!userId||!p)break;
+     const payload={
+       user_id:userId,
+       best_score:Math.max(0,Math.min(2147483647,Math.floor(Number(p.best_score)||0))),
+       total_practice_coins:Math.max(0,Math.min(Number.MAX_SAFE_INTEGER,Math.floor(Number(p.total_practice_coins)||0))),
+       demo_wallet:Math.max(0,Math.min(999999999999.99,Math.round((Number(p.demo_wallet)||0)*100)/100)),
+       selected_car:['RAPTOR','FALCON','VIPER'].includes(p.selected_car)?p.selected_car:'RAPTOR'
+     };
+     const {error}=await client.from('player_progress').upsert(payload,{onConflict:'user_id'});
+     if(error){failed=true;$('syncStatus').textContent='Sync failed';message('Cloud save failed: '+error.message);break}
+     if(currentUser?.id!==userId)break;
+     if(latestProgress!==p)saveRequested=true;
+   }while(saveRequested);
+   if(!failed&&currentUser&&latestProgress&&!saveRequested)$('syncStatus').textContent='All progress saved';
+ }catch(e){
+   $('syncStatus').textContent='Sync failed';message('Cloud save failed: '+(e.message||'Please try again.'));
+ }finally{
+   saving=false;
+   if(saveRequested&&client&&currentUser&&latestProgress){
+     clearTimeout(syncTimer);syncTimer=setTimeout(saveProgress,250);
+   }
+ }
+}
+async function handleSession(session){
+ const user=session?.user||null;
+ if(!user){
+   accountHydrating=false;clearTimeout(syncTimer);saveRequested=false;pendingRestore=null;latestProgress=null;
+   currentUser=null;lastHandledUser='';
+   $('signedArea').style.display='none';
+   $('vipRedeemArea').style.display='none';
+   $('authArea').style.display=client?'block':'none';
+   $('signedEmail').textContent='';
+   $('vipStatus').textContent='NOT VERIFIED';$('vipStatus').classList.remove('good');$('vipValue').textContent='Not checked';
+   $('accountStatus').textContent=client?'PROJECT CONNECTED':'NOT CONNECTED';
+   $('accountStatus').classList.remove('good');
+   $('newPasswordArea').style.display='none';
+   return;
+ }
+ currentUser=user;
+ $('signedArea').style.display='block';$('authArea').style.display='none';$('vipRedeemArea').style.display='block';
+ $('signedEmail').textContent=user.email||'Google account';
+ $('accountStatus').textContent='ACCOUNT ACTIVE';$('accountStatus').classList.add('good');
+ if(lastHandledUser===user.id)return;
+ accountHydrating=true;clearTimeout(syncTimer);saveRequested=false;pendingRestore=null;latestProgress=null;
+ lastHandledUser=user.id;
+ await loadProgress();await loadVip();
+}
+$("redeemVipBtn").addEventListener("click",async()=>{
+ if(!client||!currentUser)return message("Sign in before redeeming a VIP code.");
+ const code=$("vipCode").value.trim();
+ if(!/^[A-Za-z0-9_-]{8,128}$/.test(code))return message("Enter a valid access code (8–128 letters, numbers, _ or -).");
+ $("redeemVipBtn").disabled=true;
+ try{
+   const {error}=await client.functions.invoke("redeem-vip-code",{body:{code}});
+   if(error)throw error;
+   $("vipCode").value="";
+   await loadVip();
+   message("VIP access code redeemed. This grants access only; it is not a deposit, cash balance or payout.");
+ }catch(e){message("Code not accepted. Check that it is valid, unused and not expired, and that the V15 SQL update has been applied.");}
+ finally{$("redeemVipBtn").disabled=false}
+});
+
+async function connectProject(showMessage=true){
+ if(!isSecureOrigin()){message('Email/password account access needs HTTPS or localhost. The arcade game can still be previewed.');return}
+ const url=$('projectUrl').value.trim().replace(/\/+$/,'');
+ const key=$('publicKey').value.trim();
+ if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)){message('Enter the Supabase Project URL, for example https://your-project.supabase.co');return}
+ if(key.length<20||/service_role|secret/i.test(key)){message('Use the public publishable/anon key only. Do not use a secret or service_role key.');return}
+ if(!window.supabase?.createClient){message('Supabase library is still loading. Check internet connection and try again.');return}
+ try{
+   if(client){await client.auth.signOut().catch(()=>{})}
+   client=window.supabase.createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+   safeStore('crn_sb_url',url);safeStore('crn_sb_public_key',key);
+   setConnected(true);
+   client.auth.onAuthStateChange((event,session)=>{
+     if(event==='PASSWORD_RECOVERY'){$('newPasswordArea').style.display='block';message('Choose a new password for this account.')}
+     Promise.resolve().then(()=>handleSession(session)).catch(err=>message('Account status error: '+err.message))
+   });
+   const {data,error}=await client.auth.getSession();
+   if(error)throw error;
+   await handleSession(data.session);
+   if(showMessage&&!data.session)message('Project connected. Create an account or log in.');
+ }catch(e){client=null;setConnected(false);message('Connection failed: '+(e.message||'Check the Project URL and public key.'))}
+}
+$('connectBtn').addEventListener('click',()=>connectProject(true));
+$('signupBtn').addEventListener('click',async()=>{
+ if(!client)return message('Connect the Supabase project first.');
+ const email=$('email').value.trim(),password=$('password').value;
+ if(!email||!password)return message('Enter your email and password.');
+ if(password.length<8)return message('Use at least 8 characters for the password.');
+ $('signupBtn').disabled=true;
+ try{
+   const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:location.href.split('#')[0]}});
+   if(error)throw error;
+   if(data.session)await handleSession(data.session);
+   else message('Account created. Check your email for the confirmation link, then return and log in.');
+   $('password').value='';
+ }catch(e){message('Sign-up failed: '+e.message)}
+ finally{$('signupBtn').disabled=false}
+});
+$('loginBtn').addEventListener('click',async()=>{
+ if(!client)return message('Connect the Supabase project first.');
+ const email=$('email').value.trim(),password=$('password').value;
+ if(!email||!password)return message('Enter your email and password.');
+ $('loginBtn').disabled=true;
+ try{
+   const {data,error}=await client.auth.signInWithPassword({email,password});
+   if(error)throw error;
+   $('password').value='';
+   await handleSession(data.session);
+ }catch(e){message('Login failed: '+e.message)}
+ finally{$('loginBtn').disabled=false}
+});
+$('googleBtn').addEventListener('click',async()=>{
+ if(!client)return message('Connect the Supabase project first.');
+ if(!isSecureOrigin()){message('Google Sign-In needs the game hosted on HTTPS or localhost. It will not complete from a file:// preview.');return}
+ try{
+   const {error}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.href.split('#')[0]}});
+   if(error)throw error;
+ }catch(e){message('Google Sign-In failed: '+e.message)}
+});
+$('resetBtn').addEventListener('click',async()=>{
+ if(!client)return message('Connect the Supabase project first.');
+ const email=$('email').value.trim();if(!email)return message('Enter your account email first.');
+ try{
+   const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:location.href.split('#')[0]});
+   if(error)throw error;
+   message('Password reset email sent. Open its link on this same hosted website.');
+ }catch(e){message('Reset email failed: '+e.message)}
+});
+$('updatePasswordBtn').addEventListener('click',async()=>{
+ if(!client)return;
+ const password=$('newPassword').value;
+ if(password.length<8)return message('Use at least 8 characters for the new password.');
+ try{
+   const {error}=await client.auth.updateUser({password});
+   if(error)throw error;
+   $('newPassword').value='';$('newPasswordArea').style.display='none';
+   message('Password updated. You can now log in with the new password.');
+ }catch(e){message('Password update failed: '+e.message)}
+});
+$('logoutBtn').addEventListener('click',async()=>{
+ if(!client)return;
+ const {error}=await client.auth.signOut();
+ if(error)message('Logout failed: '+error.message);
+ else message('Logged out. Practice progress remains on this device; cloud account data stays saved.');
+});
+$('syncBtn').addEventListener('click',async()=>{
+ if(!currentUser)return;
+ accountHydrating=true;clearTimeout(syncTimer);saveRequested=false;
+ await loadProgress();
+});
+$('play').addEventListener('click',()=>{
+ $('gameArea').style.display='block';
+ $('gameArea').scrollIntoView({behavior:'smooth'});
+ sendProgressRequest();
+});
+window.addEventListener('message',event=>{
+ if(event.source!==frame.contentWindow||event.origin!==location.origin)return;
+ const msg=event.data||{};
+ if(msg.type==='CRN_HEIGHT'){const height=Math.min(2400,Math.max(760,Math.ceil(Number(msg.height)||0)));frame.style.height=height+'px';return}
+ if(msg.type==='CRN_PROGRESS_RESTORED'){
+   accountHydrating=false;
+   if(currentUser)$('syncStatus').textContent='All progress saved to this account';
+   return;
+ }
+ if(msg.type==='CRN_PROGRESS'&&msg.progress&&typeof msg.progress==='object'){
+   const p=msg.progress;
+   const nonNegative=(value,fallback=0)=>{const n=Number(value);return Number.isFinite(n)&&n>=0?n:fallback};
+   latestProgress={
+     best_score:Math.min(2147483647,Math.floor(nonNegative(p.best_score))),
+     total_practice_coins:Math.min(Number.MAX_SAFE_INTEGER,Math.floor(nonNegative(p.total_practice_coins))),
+     demo_wallet:Math.min(999999999999.99,Math.round(nonNegative(p.demo_wallet,5)*100)/100),
+     selected_car:['RAPTOR','FALCON','VIPER'].includes(p.selected_car)?p.selected_car:'RAPTOR'
+   };
+   if(currentUser&&!accountHydrating)queueSave();
+ }
+});
+frame.addEventListener('load',()=>{
+ $('gameLoadNote').textContent='Practice game loaded. Your SIM USD wallet is separate from any real-money deposit.';
+ if(pendingRestore)sendRestore(pendingRestore);
+ sendProgressRequest();
+});
+if(frame.contentDocument?.readyState==='complete')sendProgressRequest();
+const savedUrl=safeRead('crn_sb_url')||DEFAULT_SUPABASE_URL;
+const savedKey=safeRead('crn_sb_public_key')||DEFAULT_SUPABASE_PUBLIC_KEY;
+$('projectUrl').value=savedUrl;$('publicKey').value=savedKey;
+if(savedUrl&&savedKey){
+ if(isSecureOrigin())window.addEventListener('load',()=>connectProject(false),{once:true});
+ else message('Your Supabase project is preconfigured. Deploy this page on HTTPS to enable account sign-in; the arcade game can still be previewed.');
+}
+})();
+</script>
+</body>
+</html>
