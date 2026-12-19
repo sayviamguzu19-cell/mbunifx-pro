@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#07101c">
-<title>CASHRUSH NITRO V28 — Arcade Racing</title>
+<title>CASHRUSH NITRO V31 — Arcade Racing</title>
 <style>
 :root{--bg:#07101c;--panel:#111e30;--line:#30445e;--gold:#ffd447;--cyan:#4ce7ff;--mint:#60f0bd}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#1b3150,#07101c 65%);color:#f5f8ff;font-family:system-ui,Segoe UI,Arial,sans-serif;min-height:100vh}
@@ -68,13 +68,13 @@ footer{text-align:center;color:#8292a9;font-size:10px;padding:14px}
 <div class="bar"><div class="fill" id="missionFill" style="width:0%"></div></div>
 <div class="row small"><span>Nitro energy</span><b id="nitroLabel">100%</b></div>
 <div class="bar"><div class="fill" id="nitroFill"></div></div>
-<div class="event" id="event" role="status" aria-live="polite">Collect the $1 practice coins on the road!</div>
+<div class="event" id="event" role="status" aria-live="polite">Collect the SIM practice coins on the road!</div>
 <div class="actions" style="margin-top:10px"><button class="secondary" id="pauseBtn">Ⅱ PAUSE</button><button class="secondary" id="restartBtn">↻ RESTART</button><button class="secondary" id="soundBtn">🔇 SOUND OFF</button></div>
 </section>
-<div class="notice">V22: swipe steering is supported on touch screens. Use the PAUSE control at the top of the road or in the mission panel. Press P or Escape to pause; press Enter to resume. Your new practice profile starts with $5.00 SIM USD. Each road coin adds $1.00 SIM USD to the practice-only score wallet. Coin groups appear more slowly; streak bonuses increase score only, not wallet value. The simulated wallet and best score save on this device only. Supabase account sync is NOT CONNECTED in this prototype. They are not real funds, not a deposit, and not withdrawable. No deposits or withdrawals are enabled.</div>
+<div class="notice">V22: swipe steering is supported on touch screens. Use the PAUSE control at the top of the road or in the mission panel. Press P or Escape to pause; press Enter to resume. Your new practice profile starts with $5.00 SIM USD. Each road coin adds 1.00 SIM USD to the practice-only wallet. Coin groups appear more slowly; streak bonuses increase score only, not wallet value. The simulated wallet and best score save on this device only. Supabase account sync is NOT CONNECTED in this prototype. They are not real funds, not a deposit, and not withdrawable. No deposits or withdrawals are enabled.</div>
 </aside>
 </div>
-<footer>CASHRUSH NITRO V28 · ARCADE PRACTICE PROTOTYPE</footer>
+<footer>CASHRUSH NITRO V31 · ARCADE PRACTICE PROTOTYPE</footer>
 </div>
 <script>
 (()=>{
@@ -214,7 +214,7 @@ function update(dt){
      $('event').textContent='NEAR MISS! +75 practice score · no SIM USD added';
    }
   }
- for(let i=pickups.length-1;i>=0;i--){if(Math.abs(player.x-pickups[i].x)<38&&Math.abs(player.y-pickups[i].y)<55){pickups.splice(i,1);coins++;totalCollected++;wallet+=1;saveDemoNumber('crn_v10_sim_wallet',wallet);saveDemoNumber('crn_v10_total_coins',totalCollected);combo=Math.min(9,combo+1);comboTimer=2800;const comboBonus=50*Math.max(0,combo-1);score+=100+comboBonus;beep(820+combo*35,.07,'triangle');$('event').textContent='Practice coin collected! +1 SIM USD · +'+(100+comboBonus)+' practice score · x'+combo+' streak';if(coins>=10&&!missionDone){missionDone=true;nitro=Math.min(100,nitro+25);$('event').textContent='Mission complete! +25% nitro energy'}}}
+ for(let i=pickups.length-1;i>=0;i--){if(Math.abs(player.x-pickups[i].x)<38&&Math.abs(player.y-pickups[i].y)<55){pickups.splice(i,1);coins++;totalCollected++;wallet+=1;saveDemoNumber('crn_v10_sim_wallet',wallet);saveDemoNumber('crn_v10_total_coins',totalCollected);combo=Math.min(9,combo+1);comboTimer=2800;const comboBonus=50*Math.max(0,combo-1);score+=100+comboBonus;beep(820+combo*35,.07,'triangle');$('event').textContent='SIM practice coin collected! +1.00 SIM USD · +'+(100+comboBonus)+' practice score · x'+combo+' streak';if(coins>=10&&!missionDone){missionDone=true;nitro=Math.min(100,nitro+25);$('event').textContent='Mission complete! +25% nitro energy'}}}
  score+=dt*.012*speed;
  if(Math.floor(score)>best){best=Math.floor(score);saveDemoNumber('crn_v10_best',best)}
  hud();
@@ -259,16 +259,36 @@ $('restartBtn').onclick=start;$('pauseBtn').onclick=pause;$('quickPause').onclic
 $('autoBtn').onclick=()=>{autoDrive=!autoDrive;$('autoBtn').textContent=autoDrive?'🤖 AUTO DRIVE: ON · TAP TO STOP':'🤖 AUTO DRIVE: OFF';$('autoBtn').style.borderColor=autoDrive?'#60f0bd':'#3b5572';$('event').textContent=autoDrive?'Auto drive is steering toward coins and avoiding traffic.':'Manual steering restored.'};
 document.querySelectorAll('.carpick').forEach(btn=>{btn.classList.toggle('active',+btn.dataset.car===carIndex);btn.onclick=()=>{document.querySelectorAll('.carpick').forEach(x=>x.classList.remove('active'));btn.classList.add('active');carIndex=+btn.dataset.car;player.color=cars[carIndex].color;saveDemoNumber('crn_v10_selected_car',carIndex);$('event').textContent=cars[carIndex].name+' selected. Ready to race.';render();notifyParentProgress(true)}});
 $('soundBtn').textContent='🔇 SOUND OFF';$('soundBtn').onclick=()=>{sound=!sound;$('soundBtn').textContent=sound?'🔊 SOUND ON':'🔇 SOUND OFF';if(sound)beep(660,.06)};
+function clearPlayerPracticeProfile(){
+ if(running){running=false;paused=false;cancelAnimationFrame(raf);releaseControls()}
+ restoringCloud=true;
+ best=0;totalCollected=0;wallet=5;carIndex=0;score=0;coins=0;combo=0;distanceMeters=0;
+ player.color=cars[0].color;traffic=[];pickups=[];particles=[];
+ try{['crn_v10_best','crn_v10_total_coins','crn_v10_sim_wallet','crn_v10_selected_car'].forEach(k=>localStorage.removeItem(k))}catch(e){}
+ restoringCloud=false;
+ document.querySelectorAll('.carpick').forEach(b=>b.classList.toggle('active',+b.dataset.car===0));
+ $('overlayTitle').textContent='READY TO RACE?';$('overlayText').textContent='Your account session changed. Start a fresh practice race.';
+ $('startBtn').textContent='START RACE';$('overlay').classList.remove('hide');
+ $('event').textContent='Local practice profile cleared for account switch. Wallet reset to 5.00 SIM USD.';
+ hud();render();
+}
+function validCloudPracticeProfile(p){
+ if(!p||typeof p!=='object')return false;
+ const bestScore=Number(p.best_score),practiceCoins=Number(p.total_practice_coins),demoWallet=Number(p.demo_wallet);
+ return Number.isSafeInteger(bestScore)&&bestScore>=0&&bestScore<=1000000000
+   &&Number.isSafeInteger(practiceCoins)&&practiceCoins>=0&&practiceCoins<=1000000000
+   &&Number.isFinite(demoWallet)&&demoWallet>=0&&demoWallet<=1000000
+   &&cars.some(c=>c.name===p.selected_car);
+}
 window.addEventListener('message',e=>{
  if(e.source!==window.parent||e.origin!==location.origin)return;
  const msg=e.data||{};
  if(msg.type==='CRN_PROGRESS_REQUEST'){notifyParentProgress(true);return}
- if(msg.type==='CRN_RESTORE_PROGRESS'&&msg.progress){
+ if(msg.type==='CRN_CLEAR_PROFILE'){clearPlayerPracticeProfile();postToSameOriginParent({type:'CRN_PROFILE_CLEARED'});return}
+ if(msg.type==='CRN_RESTORE_PROGRESS'&&validCloudPracticeProfile(msg.progress)&&!running){
    const p=msg.progress;restoringCloud=true;
-   best=Math.max(0,Math.floor(Number(p.best_score)||0));
-   totalCollected=Math.max(0,Math.floor(Number(p.total_practice_coins)||0));
-   wallet=Math.max(0,Number(p.demo_wallet)||0);
-   const idx=cars.findIndex(c=>c.name===p.selected_car);if(idx>=0)carIndex=idx;
+   best=p.best_score;totalCollected=p.total_practice_coins;wallet=Number(p.demo_wallet);
+   carIndex=cars.findIndex(c=>c.name===p.selected_car);
    player.color=cars[carIndex].color;
    saveDemoNumber('crn_v10_best',best);saveDemoNumber('crn_v10_total_coins',totalCollected);
    saveDemoNumber('crn_v10_sim_wallet',wallet);saveDemoNumber('crn_v10_selected_car',carIndex);
