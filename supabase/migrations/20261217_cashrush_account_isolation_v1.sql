@@ -9,15 +9,11 @@ create table if not exists public.cashrush_player_profiles (
   total_practice_coins bigint not null default 0 check (total_practice_coins >= 0),
   selected_car text not null default 'RAPTOR'
     check (selected_car in ('RAPTOR', 'FALCON', 'VIPER')),
-  demo_wallet numeric(12,2) not null default 5.00
-    check (demo_wallet >= 0 and demo_wallet <= 1000000),
-  wallet_label text not null default 'SIM USD'
-    check (wallet_label = 'SIM USD'),
   updated_at timestamptz not null default now()
 );
 
 comment on table public.cashrush_player_profiles is
-  'Per-authenticated-user CASHRUSH gameplay profile. demo_wallet is simulated only; never represents money owed, deposited, transferable or withdrawable.';
+  'Per-authenticated-user CASHRUSH gameplay profile. Stores gameplay metadata only; it is not a financial ledger.';
 
 alter table public.cashrush_player_profiles enable row level security;
 alter table public.cashrush_player_profiles force row level security;
@@ -47,5 +43,5 @@ grant select, insert, update on table public.cashrush_player_profiles to authent
 -- No delete permission is granted to browser clients.
 -- The primary key guarantees one profile per Auth user.
 -- RLS prevents one signed-in user from reading or editing another user's row.
--- The demo wallet remains user-editable practice data by design and MUST NOT
--- be reused for deposits, rewards, payouts, purchases or any real-money claim.
+-- The simulated wallet remains device-local and is intentionally excluded from
+-- cloud profiles. This table is not a financial ledger.
