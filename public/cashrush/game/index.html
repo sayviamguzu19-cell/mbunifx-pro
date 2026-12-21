@@ -83,7 +83,7 @@ const $=id=>document.getElementById(id);
 const W=540,H=760, road={x:82,w:376}, lanes=[145,270,395];
 function readDemoNumber(key,fallback){try{const raw=localStorage.getItem(key);if(raw===null||raw.trim()==='')return fallback;const n=Number(raw);return Number.isFinite(n)&&n>=0?n:fallback}catch(e){return fallback}}
 let restoringCloud=false,lastParentProgressAt=0;
-function currentProgress(){return {best_score:Math.max(0,Math.floor(best||0)),total_practice_coins:Math.max(0,Math.floor(totalCollected||0)),demo_wallet:Math.max(0,Number(wallet)||0),selected_car:(cars[carIndex]||cars[0]).name}}
+function currentProgress(){return {best_score:Math.max(0,Math.floor(best||0)),total_practice_coins:Math.max(0,Math.floor(totalCollected||0)),selected_car:(cars[carIndex]||cars[0]).name}}
 function postToSameOriginParent(message){
  if(window.parent===window||location.origin==='null')return false;
  try{window.parent.postMessage(message,location.origin);return true}catch(e){return false}
@@ -274,10 +274,9 @@ function clearPlayerPracticeProfile(){
 }
 function validCloudPracticeProfile(p){
  if(!p||typeof p!=='object')return false;
- const bestScore=Number(p.best_score),practiceCoins=Number(p.total_practice_coins),demoWallet=Number(p.demo_wallet);
+ const bestScore=Number(p.best_score),practiceCoins=Number(p.total_practice_coins);
  return Number.isSafeInteger(bestScore)&&bestScore>=0&&bestScore<=1000000000
    &&Number.isSafeInteger(practiceCoins)&&practiceCoins>=0&&practiceCoins<=1000000000
-   &&Number.isFinite(demoWallet)&&demoWallet>=0&&demoWallet<=1000000
    &&cars.some(c=>c.name===p.selected_car);
 }
 window.addEventListener('message',e=>{
@@ -287,7 +286,7 @@ window.addEventListener('message',e=>{
  if(msg.type==='CRN_CLEAR_PROFILE'){clearPlayerPracticeProfile();postToSameOriginParent({type:'CRN_PROFILE_CLEARED'});return}
  if(msg.type==='CRN_RESTORE_PROGRESS'&&validCloudPracticeProfile(msg.progress)&&!running){
    const p=msg.progress;restoringCloud=true;
-   best=p.best_score;totalCollected=p.total_practice_coins;wallet=Number(p.demo_wallet);
+   best=p.best_score;totalCollected=p.total_practice_coins; // SIM wallet remains device-local and is never restored from cloud
    carIndex=cars.findIndex(c=>c.name===p.selected_car);
    player.color=cars[carIndex].color;
    saveDemoNumber('crn_v10_best',best);saveDemoNumber('crn_v10_total_coins',totalCollected);
