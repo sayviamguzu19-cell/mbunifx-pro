@@ -6,7 +6,7 @@ Status: implementation plan and safe client contract; not deployed.
 - The game at `public/cashrush/game/index.html` is a standalone script and stores practice values in browser localStorage keys `crn_v10_*`.
 - It exposes `currentProgress()` and sends `CRN_PROGRESS` to its same-origin parent.
 - It has no Supabase client, no sign-in UI and no authenticated cloud-save request.
-- The V29 migration creates `cashrush_player_profiles` with RLS, keyed by `auth.users.id`.
+- The V29 migration creates `cashrush_player_profiles` with RLS, keyed by `auth.users.id`. V33 removes the simulated wallet from this cloud schema.
 - The migration has not been applied to the live Supabase project; no account-isolation test has been run.
 
 ## Required integration sequence
@@ -31,13 +31,13 @@ The parent may use the public client:
 - `supabase.from('cashrush_player_profiles').upsert(profile, { onConflict: 'user_id' })`
 
 For inserts/updates, construct the row in the parent:
-`{ user_id: session.user.id, best_score, total_practice_coins, selected_car, demo_wallet, wallet_label: 'SIM USD' }`.
-Treat every field as practice/gameplay data. The browser can be modified by its owner; scores and demo_wallet are not proof of skill, payment, winnings or money owed. If anti-cheat matters for leaderboards, move score validation to a server-side trusted service and treat client scores as unverified until checked.
+`{ user_id: session.user.id, best_score, total_practice_coins, selected_car }`.
+Treat every field as practice/gameplay data. The browser can be modified by its owner; scores and coins are unverified gameplay metadata, not proof of skill, payment, winnings or money owed. The `$5.00 SIM USD` wallet stays device-local and is not synchronized. If anti-cheat matters for leaderboards, move score validation to a server-side trusted service and treat client scores as unverified until checked.
 
 ## Same-origin message contract
 
 Allowed child-to-parent message:
-`{ type: 'CRN_PROGRESS', progress: { best_score, total_practice_coins, demo_wallet, selected_car } }`
+`{ type: 'CRN_PROGRESS', progress: { best_score, total_practice_coins, selected_car } }`
 
 Parent must:
 - check `event.origin === location.origin`;
@@ -61,10 +61,18 @@ Do not use wildcard `postMessage` targets. A message from the iframe is untruste
 
 ## Wallet boundary
 
-The starting `$5.00 SIM USD` is a game-only demo number. The V29 profile table is not a financial ledger. Users can tamper with their own browser and practice profile; this is acceptable only because the value has no cash value and cannot be transferred, purchased, redeemed or withdrawn. Do not use it to calculate real rewards or deposits.
+The starting `$5.00 SIM USD` is a game-only demo number stored locally on the device. It is deliberately excluded from cloud profiles. The profile table is not a financial ledger. Users can tamper with browser data; this is acceptable only because the value has no cash value and cannot be transferred, purchased, redeemed or withdrawn. Do not use it to calculate real rewards or deposits.
 
 A real-money feature remains blocked until a verified payment provider, server-controlled double-entry ledger, signed webhook verification/idempotency, reconciliation, fraud/abuse controls, funded reward model and legal/compliance review are complete. Deposit and withdrawal UI must remain disabled.
 
 ## Next concrete implementation step
 
 Wire the parent MBUNIFX account UI to Supabase Auth and this profile table, then connect the iframe message contract with origin/source checks. Apply V29 migration to the intended Supabase project first and run the two-account tests before enabling cloud-sync status in the UI.
+
+
+## V33 hardening update (2026-12-21)
+
+- The game `CRN_PROGRESS` payload no longer includes `demo_wallet`.
+- Cloud restore updates best score, total practice coins and selected car only; it cannot overwrite the local SIM wallet.
+- The V29 SQL migration has been amended to omit `demo_wallet` and `wallet_label` entirely. Apply this current migration to a fresh/unmigrated database. If an older version was already applied, use a separate reviewed `ALTER TABLE ... DROP COLUMN` migration after confirming no production dependency exists.
+- This is a client-side trust boundary improvement, not anti-cheat: scores and coin counts remain user-editable and must not determine real rewards.
