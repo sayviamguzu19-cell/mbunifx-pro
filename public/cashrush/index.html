@@ -132,12 +132,20 @@ function setConnected(ok){
  $('authArea').style.display=ok?'block':'none';
  $('configDetails').open=!ok;
 }
+function postGameMessage(message){
+ if(location.origin==='null'||!frame.contentWindow)return false;
+ try{frame.contentWindow.postMessage(message,location.origin);return true}catch(e){return false}
+}
 function sendRestore(p){
  pendingRestore=p;
- try{const targetOrigin=location.origin==='null'?'*':location.origin;frame.contentWindow.postMessage({type:'CRN_RESTORE_PROGRESS',progress:p},targetOrigin)}catch(e){}
+ postGameMessage({type:'CRN_RESTORE_PROGRESS',progress:p});
 }
 function sendProgressRequest(){
- try{const targetOrigin=location.origin==='null'?'*':location.origin;frame.contentWindow.postMessage({type:'CRN_PROGRESS_REQUEST'},targetOrigin)}catch(e){}
+ postGameMessage({type:'CRN_PROGRESS_REQUEST'});
+}
+function clearGameProfile(){
+ pendingRestore=null;
+ postGameMessage({type:'CRN_CLEAR_PROFILE'});
 }
 async function loadVip(){
  if(!client||!currentUser)return;
@@ -229,6 +237,7 @@ async function saveProgress(){
 async function handleSession(session){
  const user=session?.user||null;
  if(!user){
+   clearGameProfile();
    accountHydrating=false;clearTimeout(syncTimer);saveRequested=false;pendingRestore=null;latestProgress=null;
    currentUser=null;lastHandledUser='';
    $('signedArea').style.display='none';
@@ -240,6 +249,9 @@ async function handleSession(session){
    $('accountStatus').classList.remove('good');
    $('newPasswordArea').style.display='none';
    return;
+ }
+ if(lastHandledUser&&lastHandledUser!==user.id){
+   clearTimeout(syncTimer);saveRequested=false;clearGameProfile();
  }
  currentUser=user;
  $('signedArea').style.display='block';$('authArea').style.display='none';$('vipRedeemArea').style.display='block';
