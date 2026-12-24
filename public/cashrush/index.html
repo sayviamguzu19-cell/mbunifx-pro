@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#07101c">
-<title>CASHRUSH NITRO V15 — Arcade Racing + SIM USD Practice Wallet</title>
+<title>CASHRUSH NITRO V16 — Arcade Racing + SIM USD Practice Wallet</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:radial-gradient(ellipse at 50% 0,#203654,#07101c 65%);color:#f5f8ff;font-family:system-ui,Arial,sans-serif}
@@ -144,7 +144,7 @@ async function loadVip(){
  const userId=currentUser.id;
  const {data,error}=await client.from('vip_entitlements').select('status,expires_at').eq('user_id',userId).maybeSingle();
  if(currentUser?.id!==userId)return;
- if(error){$('vipStatus').textContent='NOT CHECKED';$('vipValue').textContent='Apply the V15 SQL update';return}
+ if(error){$('vipStatus').textContent='NOT CHECKED';$('vipValue').textContent='Apply the CASHRUSH account profile migration';return}
  const expired=Boolean(data?.expires_at&&new Date(data.expires_at).getTime()<=Date.now());
  const status=expired?'expired':(data?.status||'inactive');
  $('vipStatus').textContent=status.toUpperCase();
@@ -157,10 +157,10 @@ async function loadProgress(){
  if(!latestProgress){sendProgressRequest();await new Promise(resolve=>setTimeout(resolve,350))}
  if(!client||currentUser?.id!==userId)return;
  $('syncStatus').textContent='Loading…';
- let {data,error}=await client.from('player_progress').select('best_score,total_practice_coins,demo_wallet,selected_car').eq('user_id',userId).maybeSingle();
+ let {data,error}=await client.from('cashrush_player_profiles').select('best_score,total_practice_coins,selected_car').eq('user_id',userId).maybeSingle();
  if(error){$('syncStatus').textContent='Setup needed';message('Could not load progress: '+error.message);return}
  if(!data){
-   const created=await client.from('player_progress').insert({user_id:userId}).select('best_score,total_practice_coins,demo_wallet,selected_car').single();
+   const created=await client.from('cashrush_player_profiles').insert({user_id:userId}).select('best_score,total_practice_coins,selected_car').single();
    data=created.data;error=created.error;
  }
  if(currentUser?.id!==userId)return;
@@ -173,9 +173,8 @@ async function loadProgress(){
      ...data,
      best_score:Math.max(Number(data.best_score)||0,Number(local.best_score)||0),
      total_practice_coins:Math.max(Number(data.total_practice_coins)||0,Number(local.total_practice_coins)||0),
-     demo_wallet:Math.max(Number(data.demo_wallet)||0,Number(local.demo_wallet)||0)
    };
-   const saved=await client.from('player_progress').upsert({user_id:userId,...data},{onConflict:'user_id'});
+   const saved=await client.from('cashrush_player_profiles').upsert({user_id:userId,...data},{onConflict:'user_id'});
    if(currentUser?.id!==userId)return;
    if(saved.error){message('Cloud merge note: '+saved.error.message)}
  }
@@ -183,7 +182,6 @@ async function loadProgress(){
  const progress={
    best_score:Number(data.best_score)||0,
    total_practice_coins:Number(data.total_practice_coins)||0,
-   demo_wallet:Number(data.demo_wallet)||0,
    selected_car:data.selected_car||'RAPTOR'
  };
  latestProgress=progress;
@@ -211,10 +209,9 @@ async function saveProgress(){
        user_id:userId,
        best_score:Math.max(0,Math.min(2147483647,Math.floor(Number(p.best_score)||0))),
        total_practice_coins:Math.max(0,Math.min(Number.MAX_SAFE_INTEGER,Math.floor(Number(p.total_practice_coins)||0))),
-       demo_wallet:Math.max(0,Math.min(999999999999.99,Math.round((Number(p.demo_wallet)||0)*100)/100)),
        selected_car:['RAPTOR','FALCON','VIPER'].includes(p.selected_car)?p.selected_car:'RAPTOR'
      };
-     const {error}=await client.from('player_progress').upsert(payload,{onConflict:'user_id'});
+     const {error}=await client.from('cashrush_player_profiles').upsert(payload,{onConflict:'user_id'});
      if(error){failed=true;$('syncStatus').textContent='Sync failed';message('Cloud save failed: '+error.message);break}
      if(currentUser?.id!==userId)break;
      if(latestProgress!==p)saveRequested=true;
@@ -264,7 +261,7 @@ $("redeemVipBtn").addEventListener("click",async()=>{
    $("vipCode").value="";
    await loadVip();
    message("VIP access code redeemed. This grants access only; it is not a deposit, cash balance or payout.");
- }catch(e){message("Code not accepted. Check that it is valid, unused and not expired, and that the V15 SQL update has been applied.");}
+ }catch(e){message("Code not accepted. Check that it is valid, unused and not expired, and that the V16 SQL update has been applied.");}
  finally{$("redeemVipBtn").disabled=false}
 });
 
@@ -378,7 +375,6 @@ window.addEventListener('message',event=>{
    latestProgress={
      best_score:Math.min(2147483647,Math.floor(nonNegative(p.best_score))),
      total_practice_coins:Math.min(Number.MAX_SAFE_INTEGER,Math.floor(nonNegative(p.total_practice_coins))),
-     demo_wallet:Math.min(999999999999.99,Math.round(nonNegative(p.demo_wallet,5)*100)/100),
      selected_car:['RAPTOR','FALCON','VIPER'].includes(p.selected_car)?p.selected_car:'RAPTOR'
    };
    if(currentUser&&!accountHydrating)queueSave();
