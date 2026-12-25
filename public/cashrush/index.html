@@ -237,7 +237,9 @@ async function saveProgress(){
 async function handleSession(session){
  const user=session?.user||null;
  if(!user){
-   clearGameProfile();
+   // Do not erase device-local practice progress when a project is merely
+   // connected with no signed-in user. Clear only after a real logout.
+   if(currentUser)clearGameProfile();
    accountHydrating=false;clearTimeout(syncTimer);saveRequested=false;pendingRestore=null;latestProgress=null;
    currentUser=null;lastHandledUser='';
    $('signedArea').style.display='none';
