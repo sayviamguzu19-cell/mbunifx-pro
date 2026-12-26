@@ -362,7 +362,7 @@ $('logoutBtn').addEventListener('click',async()=>{
  if(!client)return;
  const {error}=await client.auth.signOut();
  if(error)message('Logout failed: '+error.message);
- else message('Logged out. Practice progress remains on this device; cloud account data stays saved.');
+ else message('Logged out. This browser’s local practice profile was reset for account privacy; your cloud score, coins and selected car remain saved to your account. The SIM wallet resets to its $5.00 practice starting value.');
 });
 $('syncBtn').addEventListener('click',async()=>{
  if(!currentUser)return;
