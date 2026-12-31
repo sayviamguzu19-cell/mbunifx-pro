@@ -46,5 +46,5 @@ test('real-money checkout remains disabled in the account interface', () => {
   assert.match(account, /id="depositBtn"[^>]*disabled/);
   assert.match(account, /NOT AVAILABLE/);
   assert.match(account, /not cash, a deposit, earnings or withdrawable funds/i);
-  assert.match(account, /separate from the proposed \\$5\\.00 starting deposit/i);
+  assert.match(account, /SIM wallet resets to its \\$5\\.00 practice starting value/i);
 });
